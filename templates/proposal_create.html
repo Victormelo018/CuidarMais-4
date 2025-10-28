@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"><title>Enviar Proposta — CUIDARMAIS+</title>
+  <style> body{font-family:Arial; max-width:700px; margin:24px auto;} </style>
+</head>
+<body>
+  <h1>Enviar Proposta</h1>
+  <p><strong>Solicitação:</strong> {{ req.title }} — <em>{{ req.category.name }}</em></p>
+  <p>{{ req.description }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Enviar</button>
+  </form>
+  <p><a href="/requests/open/">← Voltar para Solicitações Abertas</a></p>
+</body>
+</html>

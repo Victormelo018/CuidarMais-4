@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head><meta charset="UTF-8"><title>Confirmar aceitação</title></head>
+<body>
+  <h1>Confirmar aceitação</h1>
+  <p>Você deseja aceitar a proposta de <strong>{{ prop.professional.username }}</strong> no valor de
+     <strong>R$ {{ prop.proposed_price }}</strong> para <em>{{ prop.request.title }}</em>?</p>
+  <form method="post">{% csrf_token %}<button type="submit">Confirmar</button></form>
+  <p><a href="/requests/{{ prop.request.id }}/">Cancelar</a></p>
+</body>
+</html>

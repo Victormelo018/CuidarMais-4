@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8"><title>Detalhe da Solicitação — CUIDARMAIS+</title>
+</head>
+<body>
+  <h1>{{ req.title }}</h1>
+  <p><strong>Categoria:</strong> {{ req.category.name }} | <strong>Status:</strong> {{ req.get_status_display }}</p>
+  <p><strong>Local:</strong> {{ req.city }} / {{ req.district }}</p>
+  <p><strong>Descrição:</strong> {{ req.description }}</p>
+
+  <h2>Propostas</h2>
+  {% if proposals %}
+    <ul>
+      {% for p in proposals %}
+        <li>
+          Profissional: <strong>{{ p.professional.username }}</strong> —
+          Preço: R$ {{ p.proposed_price }} —
+          Status: {{ p.get_status_display }}
+          {% if p.status == 'ENVIADA' and req.status == 'ABERTA' %}
+            <form method="post" action="/proposals/{{ p.id }}/accept/" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit">Aceitar</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Nenhuma proposta recebida ainda.</p>
+  {% endif %}
+
+  <p><a href="/requests/">← Minhas solicitações</a></p>
+</body>
+</html>

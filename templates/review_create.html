@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head><meta charset="UTF-8"><title>Avaliar profissional</title></head>
+<body>
+  <h1>Avaliar profissional</h1>
+  <p>Serviço: <strong>{{ booking.request.title }}</strong></p>
+  <p>Profissional: <strong>{{ booking.professional.username }}</strong></p>
+
+  <form method="post">
+    {% csrf_token %}
+    <p>
+      <label for="id_rating">Nota (1 a 5):</label>
+      {{ form.rating }}
+    </p>
+    <p>
+      <label for="id_comment">Comentário (opcional):</label><br>
+      {{ form.comment }}
+    </p>
+    <button type="submit">Enviar avaliação</button>
+  </form>
+
+  <p><a href="/bookings/">Cancelar</a></p>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Profissionais — CUIDARMAIS+</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 24px auto; }
+    header { display: flex; justify-content: space-between; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; }
+    .price { font-weight: bold; }
+    form.filters { display: flex; gap: 8px; margin-top: 12px; }
+    input, select, button { padding: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Profissionais</h1>
+    <a href="/">Home</a>
+  </header>
+
+  <form class="filters" method="get">
+    <input type="text" name="q" placeholder="Buscar por nome ou cidade" value="{{ q|default:'' }}">
+    <select name="cat">
+      <option value="">Todas as categorias</option>
+      {% for c in categories %}
+        <option value="{{ c.id }}" {% if category_id|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Filtrar</button>
+  </form>
+
+  <div class="grid">
+    {% for p in professionals %}
+      <div class="card">
+        <h3>{{ p.user.username }}</h3>
+        <p>{{ p.bio|default:"Sem bio." }}</p>
+        <p>Cidade/Bairro: {{ p.city|default:"—" }} / {{ p.district|default:"—" }}</p>
+        <p>Categorias:
+          {% for c in p.categories.all %}
+            {{ c.name }}{% if not forloop.last %}, {% endif %}
+          {% empty %} — {% endfor %}
+        </p>
+        <p class="price">Preço base: R$ {{ p.base_price }}</p>
+      </div>
+    {% empty %}
+      <p>Nenhum profissional encontrado.</p>
+    {% endfor %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head><meta charset="UTF-8"><title>Confirmar mudança</title></head>
+<body>
+  <h1>Confirmar</h1>
+  <p>Deseja mudar o status do agendamento <strong>{{ booking.request.title }}</strong> para
+     <strong>{{ new_status }}</strong>?</p>
+  <form method="post">{% csrf_token %}<button type="submit">Confirmar</button></form>
+  <p><a href="/bookings/">Cancelar</a></p>
+</body>
+</html>

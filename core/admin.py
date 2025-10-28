@@ -1,0 +1,44 @@
+from django.contrib import admin
+from .models import ServiceCategory, ClientProfile, ProfessionalProfile, Request, Proposal, Booking, Review
+
+@admin.register(ServiceCategory)
+class ServiceCategoryAdmin(admin.ModelAdmin):
+    list_display = ("name",)
+    search_fields = ("name",)
+
+@admin.register(ClientProfile)
+class ClientProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "city", "district")
+    search_fields = ("user__username", "city", "district")
+
+@admin.register(ProfessionalProfile)
+class ProfessionalProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "base_price", "city", "district")
+    search_fields = ("user__username", "city", "district")
+    filter_horizontal = ("categories",)
+
+@admin.register(Request)
+class RequestAdmin(admin.ModelAdmin):
+    list_display = ("title", "client", "category", "status", "created_at", "city", "district")
+    list_filter = ("status", "category", "city")
+    search_fields = ("title", "description", "client__username")
+
+@admin.register(Proposal)
+class ProposalAdmin(admin.ModelAdmin):
+    list_display = ("request", "professional", "proposed_price", "status", "created_at")
+    list_filter = ("status",)
+    search_fields = ("request__title", "professional__username")
+
+@admin.register(Booking)
+class BookingAdmin(admin.ModelAdmin):
+    list_display = ("request", "client", "professional", "agreed_price", "status", "created_at")
+    list_filter = ("status",)
+    search_fields = ("request__title", "professional__username", "client__username")
+
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ("booking", "professional", "client", "rating", "created_at")
+    list_filter = ("rating",)
+    search_fields = ("booking__request__title", "professional__username", "client__username")
