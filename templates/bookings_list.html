@@ -1,69 +1,57 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8"><title>Agendamentos — CUIDARMAIS+</title>
-  <style>
-    body{font-family:Arial; max-width:900px; margin:24px auto;}
-    table{width:100%; border-collapse:collapse;}
-    th,td{border:1px solid #ddd; padding:8px;} th{background:#f5f5f5;}
-    form{display:inline;}
-    button{margin-right:6px;}
-  </style>
-</head>
-<body>
-  <h1>Agendamentos</h1>
-  <p><a href="/requests/">Minhas solicitações</a> • <a href="/professionals/">Profissionais</a> • <a href="/">Home</a></p>
+{% extends 'base.html' %}
+{% block title %}Agendamentos - Cuidarmais+{% endblock %}
 
-  {% if bookings %}
-    <table>
-      <thead>
-        <tr><th>Título</th><th>Parte</th><th>Preço (R$)</th><th>Status</th><th>Criado em</th><th>Ações</th></tr>
-      </thead>
-      <tbody>
-        {% for b in bookings %}
-          <tr>
-            <td>{{ b.request.title }}</td>
-            <td>
-              {% if b.client_id == user.id %}
-                Profissional: {{ b.professional.username }}
-              {% else %}
-                Cliente: {{ b.client.username }}
-              {% endif %}
-            </td>
-            <td>{{ b.agreed_price }}</td>
-            <td>{{ b.get_status_display }}</td>
-            <td>{{ b.created_at|date:"d/m/Y H:i" }}</td>
-          <td>
-  {% if b.status == "PENDENTE" %}
-    <form method="post" action="/bookings/{{ b.id }}/set/CONFIRMADO/">{% csrf_token %}
-      <button type="submit">Confirmar</button>
-    </form>
-    <form method="post" action="/bookings/{{ b.id }}/set/CANCELADO/">{% csrf_token %}
-      <button type="submit">Cancelar</button>
-    </form>
-  {% elif b.status == "CONFIRMADO" %}
-    <form method="post" action="/bookings/{{ b.id }}/set/CONCLUIDO/">{% csrf_token %}
-      <button type="submit">Concluir</button>
-    </form>
-    <form method="post" action="/bookings/{{ b.id }}/set/CANCELADO/">{% csrf_token %}
-      <button type="submit">Cancelar</button>
-    </form>
-  {% elif b.status == "CONCLUIDO" %}
-    {% if b.client_id == user.id %}
-      <a href="/bookings/{{ b.id }}/review/">Avaliar</a>
-    {% else %} — {% endif %}
-  {% else %}
-    —
-  {% endif %}
-</td>
+{% block content %}
+<div class="bookings-container">
+    <h2><i class="bi bi-calendar-check"></i> Agendamentos</h2>
+    <p class="subtitle">Veja o status de seus atendimentos e acompanhe o progresso de cada serviço.</p>
 
-
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p>Você não tem agendamentos ainda.</p>
-  {% endif %}
-</body>
-</html>
+    {% if bookings %}
+        <div class="table-wrapper">
+            <table class="bookings-table">
+                <thead>
+                    <tr>
+                        <th>Título</th>
+                        <th>Parte</th>
+                        <th>Preço (R$)</th>
+                        <th>Status</th>
+                        <th>Criado em</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td>{{ booking.request.title }}</td>
+                        <td>
+                            {% if user.userprofile.user_type == 'professional' %}
+                                Cliente: {{ booking.request.user.username }}
+                            {% else %}
+                                Profissional: {{ booking.professional.username }}
+                            {% endif %}
+                        </td>
+                        <td>{{ booking.price|floatformat:2 }}</td>
+                        <td>
+                            <span class="status {{ booking.status|lower }}">
+                                {{ booking.status }}
+                            </span>
+                        </td>
+                        <td>{{ booking.created_at|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            {% if booking.status == 'Pendente' %}
+                                <a href="{% url 'confirm_booking' booking.id %}" class="btn-confirm"><i class="bi bi-check-circle"></i> Confirmar</a>
+                                <a href="{% url 'cancel_booking' booking.id %}" class="btn-cancel"><i class="bi bi-x-circle"></i> Cancelar</a>
+                            {% else %}
+                                <span class="no-action">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="no-bookings">Nenhum agendamento encontrado.</p>
+    {% endif %}
+</div>
+{% endblock %}

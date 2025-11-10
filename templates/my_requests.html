@@ -1,37 +1,37 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8">
-  <title>Minhas Solicitações — CUIDARMAIS+</title>
-  <style>
-    body{font-family:Arial; max-width:900px; margin:24px auto;}
-    table{width:100%; border-collapse:collapse;}
-    th,td{border:1px solid #ddd; padding:8px;}
-    th{background:#f5f5f5; text-align:left;}
-  </style>
-</head>
-<body>
-  <h1>Minhas Solicitações</h1>
-  <p><a href="/requests/new/">+ Nova solicitação</a> • <a href="/">Home</a></p>
+{% extends 'base.html' %}
 
-  {% if requests %}
-  <table>
-    <thead>
-      <tr><th>Título</th><th>Categoria</th><th>Status</th><th>Criada em</th></tr>
-    </thead>
-    <tbody>
-      {% for r in requests %}
-      <tr>
-        <td><a href="/requests/{{ r.id }}/">{{ r.title }}</a></td>
-        <td>{{ r.category.name }}</td>
-        <td>{{ r.get_status_display }}</td>
-        <td>{{ r.created_at|date:"d/m/Y H:i" }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-    <p>Você ainda não tem solicitações.</p>
-  {% endif %}
-</body>
-</html>
+{% block title %}Minhas Solicitações - Cuidarmais+{% endblock %}
+
+{% block content %}
+<div class="requests-container">
+    <h2>Minhas Solicitações</h2>
+    <p>Gerencie suas solicitações de serviços</p>
+
+    <a href="{% url 'request_create' %}" class="new-request-btn">
+        <i class="bi bi-plus-circle"></i> Nova Solicitação
+    </a>
+
+    {% for r in requests %}
+    <div class="request-card">
+        <h3>{{ r.title }}</h3>
+        <p><strong>Categoria:</strong> {{ r.category.name }}</p>
+        <p><strong>Status:</strong>
+            <span class="request-status {{ r.status|lower }}">
+                {{ r.get_status_display }}
+            </span>
+        </p>
+        <p>{{ r.description|truncatechars:150 }}</p>
+
+        <div class="request-meta">
+            <i class="bi bi-calendar"></i> Criada em {{ r.created_at|date:"d/m/Y H:i" }}
+        </div>
+
+        <a href="{% url 'request_detail' r.id %}">
+            <i class="bi bi-eye"></i> Ver Detalhes
+        </a>
+    </div>
+    {% empty %}
+        <p>Nenhuma solicitação encontrada.</p>
+    {% endfor %}
+</div>
+{% endblock %}

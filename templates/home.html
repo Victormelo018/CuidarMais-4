@@ -1,11 +1,116 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8">
-  <title>CUIDARMAIS+</title>
-</head>
-<body>
-  <h1>CUIDARMAIS+ ✅</h1>
-  <p>Primeira página funcionando! 🚀</p>
-</body>
-</html>
+{% extends 'base.html' %}
+
+{% block title %}Cuidarmais+ - Home{% endblock %}
+
+{% block content %}
+<div class="home-content">
+    {% if user.is_authenticated %}
+        {% if user_type == 'professional' %}
+            <div class="dashboard-container">
+                <h2>Bem-vindo ao seu painel profissional!</h2>
+                <p>Gerencie seus agendamentos e solicitações de forma eficiente.</p>
+
+                <div class="stats-section">
+                    <div class="stat-card">
+                        <div class="stat-title">Agendamentos Pendentes</div>
+                        <div class="stat-number">{{ pending_bookings }}</div>
+                        <div class="stat-description">aguardando confirmação</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-title">Agendamentos Confirmados</div>
+                        <div class="stat-number">{{ confirmed_bookings }}</div>
+                        <div class="stat-description">confirmados</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-title">Atendimentos Concluídos</div>
+                        <div class="stat-number">{{ completed_bookings }}</div>
+                        <div class="stat-description">finalizados</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 1rem; color: #343a40;">Ações Rápidas</h3>
+                <div class="actions-section">
+                    <a href="{% url 'open_requests' %}" class="btn-action btn-primary-action">
+                        <i class="bi bi-search"></i> Ver solicitações abertas
+                    </a>
+                    <a href="{% url 'history_list' %}" class="btn-action btn-secondary-action">
+                        <i class="bi bi-clock-history"></i> Ver histórico
+                    </a>
+                    <a href="{% url 'edit_profile' %}" class="btn-action btn-profile-action">
+                        <i class="bi bi-person-gear"></i> Editar perfil
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <h2>Bem-vindo ao seu painel cliente!</h2>
+            <p>Encontre profissionais qualificados e agende seus serviços.</p>
+
+            <div class="stats-card">
+                <h4>Solicitações Abertas</h4>
+                <span>{{ open_requests }}</span>
+                <p>solicitação(ões) aguardando propostas</p>
+            </div>
+
+            <div class="stats-card">
+                <h4>Atendimentos Concluídos</h4>
+                <span>{{ completed_bookings }}</span>
+                <p>atendimento(s) finalizados</p>
+            </div>
+
+            <div class="quick-actions">
+                <a href="{% url 'professionals_list' %}" class="btn btn-primary">
+                    <i class="bi bi-people"></i> Ver profissionais
+                </a>
+                <a href="{% url 'request_create' %}" class="btn btn-secondary">
+                    <i class="bi bi-plus-circle"></i> Nova solicitação
+                </a>
+                <a href="{% url 'bookings_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-calendar-check"></i> Ver agendamentos
+                </a>
+                <a href="{% url 'history_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-clock-history"></i> Ver histórico
+                </a>
+                <a href="{% url 'complete_profile' %}" class="btn btn-secondary">
+                    <i class="bi bi-pencil"></i> Editar perfil
+                </a>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="hero-section">
+            <h1>CUIDARMAIS+ <span class="checkmark">✅</span></h1>
+            <p class="hero-subtitle">Conectando você aos melhores profissionais de saúde e bem-estar</p>
+            <div class="hero-actions">
+                <a href="{% url 'register' %}" class="btn btn-primary btn-large">
+                    <i class="bi bi-person-plus"></i> Começar Agora
+                </a>
+                <a href="{% url 'login' %}" class="btn btn-secondary btn-large">
+                    <i class="bi bi-box-arrow-in-right"></i> Entrar
+                </a>
+            </div>
+        </div>
+
+        <div class="features-section">
+            <h2>Por que escolher o Cuidarmais+?</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <i class="bi bi-shield-check"></i>
+                    <h3>Profissionais Verificados</h3>
+                    <p>Todos os profissionais são verificados e qualificados em suas áreas.</p>
+                </div>
+                <div class="feature-card">
+                    <i class="bi bi-calendar-event"></i>
+                    <h3>Agendamento Fácil</h3>
+                    <p>Agende seus serviços de forma rápida e conveniente.</p>
+                </div>
+                <div class="feature-card">
+                    <i class="bi bi-star"></i>
+                    <h3>Avaliações</h3>
+                    <p>Veja avaliações e comentários de outros clientes.</p>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

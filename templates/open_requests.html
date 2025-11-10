@@ -1,34 +1,40 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8"><title>Solicitações Abertas — CUIDARMAIS+</title>
-  <style>
-    body{font-family:Arial; max-width:900px; margin:24px auto;}
-    table{width:100%; border-collapse:collapse;}
-    th,td{border:1px solid #ddd; padding:8px;} th{background:#f5f5f5;}
-  </style>
-</head>
-<body>
-  <h1>Solicitações Abertas</h1>
-  <p><a href="/professionals/">Profissionais</a> • <a href="/">Home</a></p>
-  {% if requests %}
-    <table>
-      <thead>
-        <tr><th>Título</th><th>Categoria</th><th>Cidade/Bairro</th><th>Ações</th></tr>
-      </thead>
-      <tbody>
-        {% for r in requests %}
-        <tr>
-          <td>{{ r.title }}</td>
-          <td>{{ r.category.name }}</td>
-          <td>{{ r.city }} / {{ r.district }}</td>
-          <td><a href="/requests/{{ r.id }}/propose/">Enviar proposta</a></td>
-        </tr>
+{% extends 'base.html' %}
+{% block title %}Solicitações Abertas - Cuidarmais+{% endblock %}
+
+{% block content %}
+<div class="open-requests-container">
+    <h2><i class="bi bi-list-ul"></i> Solicitações Abertas</h2>
+    <p class="subtitle">Encontre solicitações de clientes disponíveis e envie sua proposta</p>
+
+    <div class="requests-grid">
+        {% for request in requests %}
+        <div class="request-card">
+            {% if request.client.userprofile.profile_picture %}
+                <img src="{{ request.client.userprofile.profile_picture.url }}" alt="Foto do cliente" class="request-img">
+            {% else %}
+                <div class="request-img default-avatar">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+            {% endif %}
+
+            <div class="request-info">
+                <h3 class="request-title">{{ request.title }}</h3>
+                <p class="request-author">{{ request.client.username }}</p>
+                <p><strong>Categoria:</strong> {{ request.category }}</p>
+                <p><strong>Local:</strong> {{ request.city }} / {{ request.district }}</p>
+                <p class="request-desc">{{ request.description }}</p>
+                <p class="request-price">
+                    <strong>💰 Orçamento sugerido:</strong> R$ {{ request.budget }}
+                </p>
+
+                <a href="{% url 'propose_to_request' request.id %}" class="btn-propose">
+                    <i class="bi bi-send-fill"></i> Enviar Proposta
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <p class="no-requests">Nenhuma solicitação aberta no momento.</p>
         {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p>Não há solicitações abertas no momento.</p>
-  {% endif %}
-</body>
-</html>
+    </div>
+</div>
+{% endblock %}

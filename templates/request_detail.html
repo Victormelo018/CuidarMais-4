@@ -1,35 +1,174 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8"><title>Detalhe da Solicitação — CUIDARMAIS+</title>
-</head>
-<body>
-  <h1>{{ req.title }}</h1>
-  <p><strong>Categoria:</strong> {{ req.category.name }} | <strong>Status:</strong> {{ req.get_status_display }}</p>
-  <p><strong>Local:</strong> {{ req.city }} / {{ req.district }}</p>
-  <p><strong>Descrição:</strong> {{ req.description }}</p>
+{% extends 'base.html' %}
 
-  <h2>Propostas</h2>
-  {% if proposals %}
-    <ul>
-      {% for p in proposals %}
-        <li>
-          Profissional: <strong>{{ p.professional.username }}</strong> —
-          Preço: R$ {{ p.proposed_price }} —
-          Status: {{ p.get_status_display }}
-          {% if p.status == 'ENVIADA' and req.status == 'ABERTA' %}
-            <form method="post" action="/proposals/{{ p.id }}/accept/" style="display:inline;">
-              {% csrf_token %}
-              <button type="submit">Aceitar</button>
-            </form>
-          {% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>Nenhuma proposta recebida ainda.</p>
-  {% endif %}
+{% block title %}Detalhes da Solicitação - Cuidarmais+{% endblock %}
 
-  <p><a href="/requests/">← Minhas solicitações</a></p>
-</body>
-</html>
+{% block content %}
+<div class="request-detail-content">
+    <div class="page-header">
+        <h1>{{ req.title }}</h1>
+        <p>Detalhes completos da sua solicitação de serviço</p>
+    </div>
+
+    <div class="request-main-content">
+        <div class="request-overview">
+            <div class="overview-card">
+                <div class="card-header">
+                    <h2><i class="bi bi-info-circle"></i> Informações da Solicitação</h2>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <i class="bi bi-tag"></i>
+                            <div>
+                                <strong>Categoria</strong>
+                                <span>{{ req.category.name }}</span>
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <i class="bi bi-flag"></i>
+                            <div>
+                                <strong>Status</strong>
+                                <span class="status-badge status-{{ req.status|lower }}">{{ req.get_status_display }}</span>
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <i class="bi bi-geo-alt"></i>
+                            <div>
+                                <strong>Localização</strong>
+                                <span>{{ req.city }} / {{ req.district }}</span>
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <i class="bi bi-calendar"></i>
+                            <div>
+                                <strong>Data de Criação</strong>
+                                <span>{{ req.created_at|date:"d/m/Y" }} às {{ req.created_at|time:"H:i" }}</span>
+                            </div>
+                        </div>
+
+                        {% if req.budget_hint %}
+                            <div class="info-item">
+                                <i class="bi bi-cash"></i>
+                                <div>
+                                    <strong>Orçamento Estimado</strong>
+                                    <span>R$ {{ req.budget_hint }}</span>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if req.urgency %}
+                            <div class="info-item">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <div>
+                                    <strong>Urgência</strong>
+                                    <span>{{ req.get_urgency_display }}</span>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if req.preferred_dates %}
+                            <div class="info-item">
+                                <i class="bi bi-calendar-check"></i>
+                                <div>
+                                    <strong>Datas Preferidas</strong>
+                                    <span>{{ req.preferred_dates }}</span>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="description-card">
+                <div class="card-header">
+                    <h2><i class="bi bi-file-text"></i> Descrição Detalhada</h2>
+                </div>
+                <div class="card-body">
+                    <p class="description-text">{{ req.description }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="proposals-sidebar">
+        <div class="proposals-section">
+            <div class="section-header">
+                <h2><i class="bi bi-chat-quote"></i> Propostas Recebidas</h2>
+                <span class="proposals-count">{{ proposals|length }} proposta{{ proposals|length|pluralize }}</span>
+            </div>
+
+            {% if proposals %}
+                <div class="proposals-compact">
+                    {% for p in proposals %}
+                        <div class="proposal-compact-card">
+                            <div class="proposal-compact-header">
+                                <a href="{% url 'professional_detail' p.professional.professional_profile.id %}" class="professional-compact-link">
+                                    <div class="professional-compact-info">
+                                        <div class="professional-compact-avatar">
+                                            {% if p.professional.professional_profile.profile_picture %}
+                                                <img src="{{ p.professional.professional_profile.profile_picture.url }}" alt="Foto de {{ p.professional.username }}">
+                                            {% else %}
+                                                <i class="bi bi-person-circle"></i>
+                                            {% endif %}
+                                        </div>
+                                        <div class="professional-compact-details">
+                                            <h4>{{ p.professional.username }}</h4>
+                                            <div class="professional-compact-meta">
+                                                <span class="location"><i class="bi bi-geo-alt"></i> {{ p.professional.professional_profile.city }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a>
+                                <div class="proposal-compact-status">
+                                    <span class="status-badge status-{{ p.status|lower }}">{{ p.get_status_display }}</span>
+                                </div>
+                            </div>
+
+                            <div class="proposal-compact-body">
+                                <div class="proposal-compact-message">
+                                    <p>{{ p.message }}</p>
+                                </div>
+                                <div class="proposal-compact-price">
+                                    <span class="price">R$ {{ p.proposed_price }}</span>
+                                </div>
+                                <div class="proposal-compact-date">
+                                    <i class="bi bi-clock"></i>
+                                    {{ p.created_at|date:"d/m/Y" }}
+                                </div>
+                            </div>
+
+                            {% if p.status == 'ENVIADA' and req.status == 'ABERTA' %}
+                                <div class="proposal-compact-footer">
+                                    <div class="proposal-compact-actions">
+                                        <form method="post" action="{% url 'accept_proposal' p.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-success btn-sm">
+                                                <i class="bi bi-check-circle"></i> Aceitar
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state-compact">
+                    <i class="bi bi-chat-dots"></i>
+                    <h4>Nenhuma proposta</h4>
+                    <p>Aguarde propostas dos profissionais</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="actions-section">
+        <a href="{% url 'my_requests' %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar para Minhas Solicitações
+        </a>
+    </div>
+</div>
+{% endblock %}

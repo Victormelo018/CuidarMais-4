@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import ServiceCategory, ClientProfile, ProfessionalProfile, Request, Proposal, Booking, Review
+from .models import ServiceCategory, ClientProfile, ProfessionalProfile, WorkPhoto, Request, Proposal, Booking, Review
 
 @admin.register(ServiceCategory)
 class ServiceCategoryAdmin(admin.ModelAdmin):
@@ -8,14 +8,19 @@ class ServiceCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(ClientProfile)
 class ClientProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "city", "district")
-    search_fields = ("user__username", "city", "district")
+    list_display = ("user", "bio")
+    search_fields = ("user__username", "bio")
+
+class WorkPhotoInline(admin.TabularInline):
+    model = WorkPhoto
+    extra = 1
 
 @admin.register(ProfessionalProfile)
 class ProfessionalProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "base_price", "city", "district")
+    list_display = ("user", "base_price", "city", "district", "whatsapp_number")
     search_fields = ("user__username", "city", "district")
     filter_horizontal = ("categories",)
+    inlines = [WorkPhotoInline]
 
 @admin.register(Request)
 class RequestAdmin(admin.ModelAdmin):

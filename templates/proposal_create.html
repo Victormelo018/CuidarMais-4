@@ -1,18 +1,40 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8"><title>Enviar Proposta — CUIDARMAIS+</title>
-  <style> body{font-family:Arial; max-width:700px; margin:24px auto;} </style>
-</head>
-<body>
-  <h1>Enviar Proposta</h1>
-  <p><strong>Solicitação:</strong> {{ req.title }} — <em>{{ req.category.name }}</em></p>
-  <p>{{ req.description }}</p>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Enviar</button>
-  </form>
-  <p><a href="/requests/open/">← Voltar para Solicitações Abertas</a></p>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}Enviar Proposta - Cuidarmais+{% endblock %}
+
+{% block content %}
+<div class="proposal-container">
+    <h2><i class="bi bi-envelope-paper"></i> Enviar Proposta</h2>
+
+    <div class="proposal-card">
+        <p><strong>Solicitação:</strong> {{ req.title }} —
+        <em>{{ req.category }}</em></p>
+        <p class="request-desc">{{ req.description }}</p>
+
+        {% if already_proposed %}
+            <p style="color: red; font-weight: bold;">Você já enviou uma proposta para essa vaga.</p>
+        {% else %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="message">Mensagem</label>
+                    <textarea name="message" id="message" rows="4" placeholder="Escreva uma mensagem personalizada para o cliente..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="proposed_price">Preço proposto (R$)</label>
+                    <input type="number" name="proposed_price" id="proposed_price" step="0.01" placeholder="Ex: 150.00" required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit">
+                        <i class="bi bi-send-fill"></i> Enviar Proposta
+                    </button>
+                    <a href="{% url 'open_requests' %}" class="btn-back">
+                        <i class="bi bi-arrow-left"></i> Voltar
+                    </a>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -16,8 +16,8 @@ class ServiceCategory(models.Model):
 
 class ClientProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="client_profile")
-    city = models.CharField("Cidade", max_length=100, blank=True)
-    district = models.CharField("Bairro", max_length=100, blank=True)
+    bio = models.TextField("Bio", blank=True)
+    profile_picture = models.ImageField(upload_to='profiles/', blank=True, null=True)
 
     class Meta:
         verbose_name = "Perfil de Cliente"
@@ -35,6 +35,8 @@ class ProfessionalProfile(models.Model):
     city = models.CharField("Cidade", max_length=100, blank=True)
     district = models.CharField("Bairro", max_length=100, blank=True)
     availability_notes = models.CharField("Disponibilidade", max_length=200, blank=True)
+    profile_picture = models.ImageField(upload_to='profiles/', blank=True, null=True)
+    whatsapp_number = models.CharField("Número do WhatsApp", max_length=20, blank=True, null=True)
 
     class Meta:
         verbose_name = "Perfil de Profissional"
@@ -42,6 +44,19 @@ class ProfessionalProfile(models.Model):
 
     def __str__(self):
         return f"Profissional: {self.user.username}"
+
+
+class WorkPhoto(models.Model):
+    professional = models.ForeignKey(ProfessionalProfile, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField(upload_to="professionals/")
+    caption = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = "Foto de Trabalho"
+        verbose_name_plural = "Fotos de Trabalho"
+
+    def __str__(self):
+        return f"Foto de {self.professional.user.username}: {self.caption or 'Sem legenda'}"
 
 
 class Request(models.Model):
@@ -59,7 +74,7 @@ class Request(models.Model):
     description = models.TextField("Descrição")
     city = models.CharField("Cidade", max_length=100, blank=True)
     district = models.CharField("Bairro", max_length=100, blank=True)
-    preferred_dates = models.CharField("Datas/horários preferidos", max_length=200, blank=True)
+    preferred_dates = models.DateTimeField("Data/horário preferido", null=True, blank=True)
     budget_hint = models.DecimalField("Orçamento sugerido (R$)", max_digits=10, decimal_places=2, null=True, blank=True)
     status = models.CharField("Status", max_length=20, choices=STATUS_CHOICES, default="ABERTA")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -139,3 +154,18 @@ class Review(models.Model):
 
     def __str__(self):
         return f"Avaliação {self.rating}/5 de {self.client.username} para {self.professional.username}"
+
+
+class Notification(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    message = models.CharField(max_length=255)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Notificação"
+        verbose_name_plural = "Notificações"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Notificação para {self.user.username}: {self.message}"

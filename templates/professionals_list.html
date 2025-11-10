@@ -1,51 +1,121 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8">
-  <title>Profissionais — CUIDARMAIS+</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 900px; margin: 24px auto; }
-    header { display: flex; justify-content: space-between; align-items: center; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
-    .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; }
-    .price { font-weight: bold; }
-    form.filters { display: flex; gap: 8px; margin-top: 12px; }
-    input, select, button { padding: 8px; }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>Profissionais</h1>
-    <a href="/">Home</a>
-  </header>
+{% extends 'base.html' %}
 
-  <form class="filters" method="get">
-    <input type="text" name="q" placeholder="Buscar por nome ou cidade" value="{{ q|default:'' }}">
-    <select name="cat">
-      <option value="">Todas as categorias</option>
-      {% for c in categories %}
-        <option value="{{ c.id }}" {% if category_id|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
-      {% endfor %}
-    </select>
-    <button type="submit">Filtrar</button>
-  </form>
+{% block title %}Profissionais - Cuidarmais+{% endblock %}
 
-  <div class="grid">
-    {% for p in professionals %}
-      <div class="card">
-        <h3>{{ p.user.username }}</h3>
-        <p>{{ p.bio|default:"Sem bio." }}</p>
-        <p>Cidade/Bairro: {{ p.city|default:"—" }} / {{ p.district|default:"—" }}</p>
-        <p>Categorias:
-          {% for c in p.categories.all %}
-            {{ c.name }}{% if not forloop.last %}, {% endif %}
-          {% empty %} — {% endfor %}
-        </p>
-        <p class="price">Preço base: R$ {{ p.base_price }}</p>
-      </div>
-    {% empty %}
-      <p>Nenhum profissional encontrado.</p>
-    {% endfor %}
-  </div>
-</body>
-</html>
+{% block content %}
+<div class="professionals-content">
+    <div class="page-header">
+        <h1>Profissionais Disponíveis</h1>
+        <p>Encontre o profissional ideal para seu serviço</p>
+    </div>
+
+    <div class="filters-section">
+        <form class="filters-form" method="get">
+            <div class="form-group">
+                <input type="text" name="q" placeholder="Buscar por nome ou cidade" value="{{ q|default:'' }}">
+            </div>
+            <div class="form-group">
+                <select name="cat">
+                    <option value="">Todas as categorias</option>
+                    {% for c in categories %}
+                        <option value="{{ c.id }}" {% if category_id|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+        </form>
+    </div>
+
+    <div class="professionals-grid">
+        {% for p in professionals %}
+            <div class="professional-card">
+                <div class="card-header">
+                    <div class="profile-section">
+                        {% if p.profile_picture %}
+                            <img src="{{ p.profile_picture.url }}" alt="Foto de perfil" class="profile-pic" onclick="openModal('{{ p.profile_picture.url }}')">
+                        {% else %}
+                            <img src="/static/default-profile.png" alt="Foto de perfil padrão" class="profile-pic" style="opacity: 0.5;" onclick="openModal('/static/default-profile.png')">
+                        {% endif %}
+                        <div class="profile-info">
+                            <h3><a href="{% url 'professional_detail' p.id %}">{{ p.user.username }}</a></h3>
+                            <div class="rating">
+                                {% if p.avg_rating %}
+                                    <span class="stars">⭐ {{ p.avg_rating|floatformat:1 }} de 5</span>
+                                    <span class="reviews">({{ p.review_count }} avaliações)</span>
+                                {% else %}
+                                    <span class="no-rating">Sem avaliações ainda</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <p class="bio">{{ p.bio|default:"Sem descrição."|truncatechars:100 }}</p>
+
+                    <div class="location">
+                        <i class="bi bi-geo-alt"></i>
+                        <span>{{ p.city|default:"—" }} / {{ p.district|default:"—" }}</span>
+                    </div>
+
+                    <div class="categories">
+                        <i class="bi bi-tags"></i>
+                        <span>
+                            {% for c in p.categories.all %}
+                                {{ c.name }}{% if not forloop.last %}, {% endif %}
+                            {% empty %} — {% endfor %}
+                        </span>
+                    </div>
+
+                    <div class="price-section">
+                        <span class="price-label">Preço base:</span>
+                        <span class="price">R$ {{ p.base_price }}</span>
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <a href="{% url 'professional_detail' p.id %}" class="btn btn-primary">
+                        <i class="bi bi-eye"></i> Ver Perfil
+                    </a>
+                </div>
+            </div>
+        {% empty %}
+            <div class="no-results">
+                <i class="bi bi-search"></i>
+                <h3>Nenhum profissional encontrado</h3>
+                <p>Tente ajustar os filtros de busca ou volte mais tarde.</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal para exibir imagem ampliada -->
+<div id="imageModal" class="modal">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <div class="modal-content">
+        <img id="modalImage" src="" alt="Imagem ampliada">
+    </div>
+</div>
+
+<script>
+    function openModal(src) {
+        const modal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImage');
+        modal.style.display = 'block';
+        modalImg.src = src;
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('imageModal');
+        modal.style.display = 'none';
+    }
+
+    // Fechar modal ao clicar fora da imagem
+    window.onclick = function(event) {
+        const modal = document.getElementById('imageModal');
+        if (event.target == modal) {
+            modal.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}

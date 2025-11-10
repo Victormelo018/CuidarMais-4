@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Histórico de Atendimentos — CUIDARMAIS+{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <h2><i class="bi bi-clock-history"></i> Histórico de Atendimentos</h2>
+    <div class="history-links">
+        <a href="{% url 'my_requests' %}">Minhas solicitações</a> •
+        <a href="{% url 'bookings_list' %}">Agendamentos</a> •
+        <a href="{% url 'home' %}">Home</a>
+    </div>
+
+    <div class="history-table-container">
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Título do serviço</th>
+                    <th>Parte</th>
+                    <th>Valor (R$)</th>
+                    <th>Data</th>
+                    <th>Avaliação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td>{{ b.request.title }}</td>
+                    <td>
+                        {% if b.client_id == user.id %}
+                          Profissional: {{ b.professional.username }}
+                        {% else %}
+                          Cliente: {{ b.client.username }}
+                        {% endif %}
+                    </td>
+                    <td>{{ b.agreed_price }}</td>
+                    <td>{{ b.created_at|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        {% if b.review %}
+                          <span class="star-rating">
+                            {% for i in "12345"|make_list %}
+                              {% if forloop.counter <= b.review.rating %}★{% else %}☆{% endif %}
+                            {% endfor %}
+                          </span>
+                        {% else %}
+                          —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align:center; color:var(--gray); padding:1rem;">
+                        Nenhum atendimento finalizado ainda.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

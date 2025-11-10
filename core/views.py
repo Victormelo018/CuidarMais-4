@@ -1,13 +1,35 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.contrib.auth import login
+from django.contrib import messages
+from django.db.models import Q, Avg
+from django.http import JsonResponse
 
-from .models import ServiceCategory, ProfessionalProfile, Request, Proposal, Booking, Review
-from .forms import RequestForm, ProposalForm, ReviewForm
+from .models import ServiceCategory, ProfessionalProfile, Request, Proposal, Booking, Review, ClientProfile, WorkPhoto, Notification
+from .forms import RequestForm, ProposalForm, ReviewForm, CustomUserCreationForm, ClientProfileForm, ProfessionalProfileForm, ProfessionalBioForm, WorkPhotoFormSet
 
 
 def home(request):
-    return render(request, "home.html")
+    context = {}
+    if request.user.is_authenticated:
+        if hasattr(request.user, 'professional_profile'):
+            # Painel do Profissional
+            context.update({
+                'user_type': 'professional',
+                'pending_bookings': Booking.objects.filter(professional=request.user, status="PENDENTE").count(),
+                'confirmed_bookings': Booking.objects.filter(professional=request.user, status="CONFIRMADO").count(),
+                'completed_bookings': Booking.objects.filter(professional=request.user, status="CONCLUIDO").count(),
+            })
+        else:
+            # Painel do Cliente
+            context.update({
+                'user_type': 'client',
+                'open_requests': Request.objects.filter(client=request.user, status="ABERTA").count(),
+                'completed_bookings': Booking.objects.filter(client=request.user, status="CONCLUIDO").count(),
+            })
+        # Add unread notifications count
+        context['unread_notifications'] = Notification.objects.filter(user=request.user, is_read=False).count()
+    return render(request, "home.html", context)
 
 
 def professionals_list(request):
@@ -26,9 +48,21 @@ def professionals_list(request):
     if category_id:
         qs = qs.filter(categories__id=category_id)
 
+    professionals = qs.order_by("user__username")
+
+    # Calcular média de avaliações para cada profissional
+    for p in professionals:
+        reviews = Review.objects.filter(professional=p.user)
+        p.review_count = reviews.count()
+        if reviews.exists():
+            avg_rating = reviews.aggregate(avg=Avg('rating'))['avg']
+            p.avg_rating = round(avg_rating, 1)
+        else:
+            p.avg_rating = None
+
     categories = ServiceCategory.objects.all().order_by("name")
     context = {
-        "professionals": qs.order_by("user__username"),
+        "professionals": professionals,
         "categories": categories,
         "q": q,
         "category_id": category_id,
@@ -60,9 +94,9 @@ def my_requests(request):
 def open_requests(request):
     # Só profissionais podem ver
     if not hasattr(request.user, 'professional_profile'):
-        return render(request, "not_professional.html", status=403)
+        return redirect('home')
 
-    qs = Request.objects.filter(status="ABERTA").select_related("category", "client").order_by("-created_at")
+    qs = Request.objects.filter(status="ABERTA").select_related("category", "client", "client__client_profile").order_by("-created_at")
     return render(request, "open_requests.html", {"requests": qs})
 
 
@@ -70,9 +104,14 @@ def open_requests(request):
 def propose_to_request(request, request_id: int):
     # Só profissionais podem enviar proposta
     if not hasattr(request.user, 'professional_profile'):
-        return render(request, "not_professional.html", status=403)
+        return redirect('home')
 
     req = get_object_or_404(Request, id=request_id, status="ABERTA")
+
+    # Verificar se o profissional já enviou uma proposta para esta solicitação
+    existing_proposal = Proposal.objects.filter(request=req, professional=request.user).exists()
+    if existing_proposal:
+        return render(request, "proposal_create.html", {"form": None, "req": req, "already_proposed": True})
 
     if request.method == "POST":
         form = ProposalForm(request.POST)
@@ -81,6 +120,13 @@ def propose_to_request(request, request_id: int):
             proposal.request = req
             proposal.professional = request.user
             proposal.save()
+
+            # Create notification for the client
+            Notification.objects.create(
+                user=req.client,
+                message="Você tem 1 nova proposta recebida."
+            )
+
             return redirect("open_requests")
     else:
         base = getattr(request.user.professional_profile, "base_price", 0)
@@ -119,6 +165,13 @@ def accept_proposal(request, proposal_id: int):
                 "status": "PENDENTE",
             },
         )
+
+        # Create notification for the professional
+        Notification.objects.create(
+            user=prop.professional,
+            message="Sua proposta foi aceita! Verifique seus agendamentos."
+        )
+
         return redirect("bookings_list")
 
     # tela de confirmação
@@ -176,3 +229,214 @@ def review_create(request, booking_id: int):
         form = ReviewForm()
 
     return render(request, "review_create.html", {"form": form, "booking": booking})
+
+@login_required
+def history_list(request):
+    if hasattr(request.user, 'professional_profile'):
+        qs = Booking.objects.filter(professional=request.user, status="CONCLUIDO")
+    else:
+        qs = Booking.objects.filter(client=request.user, status="CONCLUIDO")
+    qs = qs.order_by('-created_at')
+    return render(request, "history_list.html", {"bookings": qs})
+
+
+@login_required
+def complete_profile(request):
+    if hasattr(request.user, 'client_profile'):
+        profile = request.user.client_profile
+        form_class = ClientProfileForm
+    elif hasattr(request.user, 'professional_profile'):
+        profile = request.user.professional_profile
+        form_class = ProfessionalProfileForm
+    else:
+        return redirect('home')
+
+    if request.method == 'POST':
+        form = form_class(request.POST, request.FILES, instance=profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, '✅ Perfil atualizado com sucesso!')
+            return redirect('home')
+    else:
+        form = form_class(instance=profile)
+
+    return render(request, 'complete_profile.html', {'form': form})
+
+
+def register(request):
+    if request.method == 'POST':
+        form = CustomUserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            user_type = form.cleaned_data['user_type']
+            if user_type == 'cliente':
+                ClientProfile.objects.create(user=user)
+            elif user_type == 'profissional':
+                ProfessionalProfile.objects.create(
+                    user=user,
+                    city=form.cleaned_data.get('city'),
+                    district=form.cleaned_data.get('district'),
+                    base_price=form.cleaned_data.get('base_price')
+                )
+            return redirect('login')
+    else:
+        form = CustomUserCreationForm()
+    return render(request, 'register.html', {'form': form})
+
+
+def professional_detail(request, pk: int):
+    professional = get_object_or_404(ProfessionalProfile, id=pk)
+    reviews = Review.objects.filter(professional=professional.user).select_related('client').order_by('-created_at')
+    review_count = reviews.count()
+    if reviews.exists():
+        avg_rating = reviews.aggregate(avg=Avg('rating'))['avg']
+        avg_rating = round(avg_rating, 1)
+    else:
+        avg_rating = None
+
+    # Count completed bookings for the professional
+    completed_services_count = Booking.objects.filter(
+        professional=professional.user,
+        status="CONCLUIDO"
+    ).count()
+
+    # Check if the logged-in user (client) has a completed booking with this professional
+    completed_booking = False
+    if request.user.is_authenticated and hasattr(request.user, 'client_profile'):
+        completed_booking = Booking.objects.filter(
+            client=request.user,
+            professional=professional.user,
+            status="CONCLUIDO"
+        ).exists()
+
+    context = {
+        'professional': professional,
+        'reviews': reviews,
+        'avg_rating': avg_rating,
+        'review_count': review_count,
+        'completed_services_count': completed_services_count,
+        'completed_booking': completed_booking,
+    }
+    return render(request, 'professional_detail.html', context)
+
+@login_required
+def edit_profile(request):
+    if not hasattr(request.user, 'professional_profile'):
+        return redirect('complete_profile')
+    professional = get_object_or_404(ProfessionalProfile, user=request.user)
+
+    if request.method == 'POST':
+        if 'profile_picture' in request.FILES and request.POST.get('ajax') == 'true':
+            # Handle profile picture upload separately via AJAX
+            professional.profile_picture = request.FILES['profile_picture']
+            professional.save()
+            return JsonResponse({'success': True, 'image_url': professional.profile_picture.url})
+        else:
+            bio_form = ProfessionalBioForm(request.POST, instance=professional)
+            photo_formset = WorkPhotoFormSet(request.POST, request.FILES, instance=professional, queryset=WorkPhoto.objects.filter(professional=professional))
+
+            if bio_form.is_valid():
+                bio_form.save()
+            if photo_formset.is_valid():
+                instances = photo_formset.save(commit=False)
+                for instance in instances:
+                    instance.professional = professional
+                    instance.save()
+                photo_formset.save_m2m()  # Embora não haja m2m, para consistência
+            messages.success(request, 'Perfil atualizado com sucesso!')
+            return redirect('home')
+    else:
+        professional.refresh_from_db()
+        bio_form = ProfessionalBioForm(instance=professional)
+        photo_formset = WorkPhotoFormSet(instance=professional, queryset=WorkPhoto.objects.filter(professional=professional))
+
+    context = {
+        'bio_form': bio_form,
+        'photo_formset': photo_formset,
+        'professional': professional,
+    }
+    return render(request, 'profile_edit.html', context)
+
+@login_required
+def save_photo(request, photo_id):
+    if request.method == 'POST':
+        photo = get_object_or_404(WorkPhoto, id=photo_id, professional__user=request.user)
+        caption = request.POST.get('caption', '')
+        photo.caption = caption
+        photo.save()
+        return JsonResponse({'success': True})
+    return JsonResponse({'success': False}, status=400)
+
+@login_required
+def save_new_photo(request):
+    if request.method == 'POST':
+        professional = get_object_or_404(ProfessionalProfile, user=request.user)
+        image = request.FILES.get('image')
+        caption = request.POST.get('caption', '')
+        if image:
+            photo = WorkPhoto.objects.create(professional=professional, image=image, caption=caption)
+            return JsonResponse({'success': True, 'photo_id': photo.id, 'image_url': photo.image.url, 'caption': photo.caption})
+        return JsonResponse({'success': False, 'error': 'Imagem não fornecida'})
+    return JsonResponse({'success': False}, status=400)
+
+
+@login_required
+def delete_photo(request, photo_id):
+    if request.method == 'POST':
+        photo = get_object_or_404(WorkPhoto, id=photo_id, professional__user=request.user)
+        photo.delete()
+        return JsonResponse({'success': True})
+    return JsonResponse({'success': False}, status=400)
+
+
+@login_required
+def delete_profile_picture(request):
+    if request.method == 'POST':
+        professional = get_object_or_404(ProfessionalProfile, user=request.user)
+        if professional.profile_picture:
+            professional.profile_picture.delete()
+            professional.profile_picture = None
+            professional.save()
+        return JsonResponse({'success': True})
+    return JsonResponse({'success': False}, status=400)
+
+
+@login_required
+def client_detail(request, pk: int):
+    client = get_object_or_404(ClientProfile, id=pk)
+    # Check if the professional has a completed booking with this client
+    completed_booking = Booking.objects.filter(
+        professional=request.user,
+        client=client.user,
+        status="CONCLUIDO"
+    ).exists()
+    context = {
+        'client': client,
+        'completed_booking': completed_booking,
+    }
+    return render(request, 'client_detail.html', context)
+
+
+@login_required
+def notifications_list(request):
+    notifications = Notification.objects.filter(user=request.user).order_by('-created_at')
+    # Mark all as read when viewing
+    notifications.filter(is_read=False).update(is_read=True)
+    return render(request, 'notifications_list.html', {'notifications': notifications})
+
+@login_required
+def mark_notification_read(request, notification_id):
+    if request.method == 'POST':
+        notification = get_object_or_404(Notification, id=notification_id, user=request.user)
+        notification.is_read = True
+        notification.save()
+
+        # Determine redirect URL based on notification message
+        redirect_url = None
+        if "proposta" in notification.message.lower():
+            redirect_url = '/requests/'  # Redirect to my_requests for clients
+        elif "aceita" in notification.message.lower():
+            redirect_url = '/bookings/'  # Redirect to bookings for professionals
+
+        return JsonResponse({'success': True, 'redirect_url': redirect_url})
+    return JsonResponse({'success': False}, status=400)

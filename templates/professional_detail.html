@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ professional.user.username }} — CUIDARMAIS+{% endblock %}
+
+{% block content %}
+<div class="professional-profile">
+  <div class="profile-header">
+    {% if professional.profile_picture %}
+        <img src="{{ professional.profile_picture.url }}" alt="Foto de perfil de {{ professional.user.username }}" onclick="openModal('{{ professional.profile_picture.url }}')">
+    {% endif %}
+    <h2>{{ professional.user.username }}</h2>
+    <a href="{% url 'professionals_list' %}">Voltar à lista</a>
+    {% if user.is_authenticated and user.professional_profile == professional %}
+        <a href="{% url 'edit_profile' %}" style="margin-left: 20px;">✏️ Editar perfil</a>
+    {% endif %}
+  </div>
+
+  {% if messages %}
+      <div class="messages">
+          {% for message in messages %}
+              <div class="alert alert-success">{{ message }}</div>
+          {% endfor %}
+      </div>
+  {% endif %}
+
+  <div class="profile-details">
+    <p><strong>Categoria:</strong>
+        {% for c in professional.categories.all %}
+            {{ c.name }}{% if not forloop.last %}, {% endif %}
+        {% empty %} — {% endfor %}
+    </p>
+    <p><strong>Cidade/Bairro:</strong> {{ professional.city|default:"—" }} / {{ professional.district|default:"—" }}</p>
+    <p><strong>Preço base:</strong> R$ {{ professional.base_price }}</p>
+    <p><strong>Média de avaliações:</strong>
+        {% if avg_rating %}
+            ⭐ {{ avg_rating }} de 5 ({{ review_count }} avaliações)
+        {% else %}
+            Sem avaliações ainda
+        {% endif %}
+    </p>
+    <p><strong>Serviços concluídos:</strong> {{ completed_services_count }}</p>
+    {% if professional.bio %}
+        <p><strong>Bio:</strong> {{ professional.bio }}</p>
+    {% endif %}
+
+    {% if professional.whatsapp_number %}
+        {% if completed_booking %}
+            <a href="https://wa.me/{{ professional.whatsapp_number }}?text=Olá!%20Encontrei%20seu%20perfil%20no%20Cuidarmais%20e%20gostaria%20de%20falar%20sobre%20seus%20serviços." target="_blank" class="whatsapp-btn">
+                <i class="bi bi-whatsapp"></i> Conversar no WhatsApp
+            </a>
+        {% else %}
+            <span class="whatsapp-btn disabled" style="background-color: #ccc; color: #666; cursor: not-allowed;">WhatsApp disponível após conclusão</span>
+        {% endif %}
+    {% endif %}
+  </div>
+
+  {% if professional.photos.all %}
+  <div class="gallery">
+    <h3>📸 Galeria de Fotos</h3>
+    <div class="gallery-grid">
+      {% for photo in professional.photos.all %}
+        <img src="{{ photo.image.url }}" alt="{{ photo.caption }}" onclick="openModal('{{ photo.image.url }}')">
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if reviews %}
+  <div class="reviews">
+    <h3>⭐ Avaliações</h3>
+    {% for review in reviews %}
+      <div class="review-card">
+        <strong>{{ review.client.username }} - {{ review.rating }}/5</strong>
+        <p>{{ review.comment }}</p>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal para exibir imagem ampliada -->
+<div id="imageModal" class="modal">
+  <span class="close" onclick="closeModal()">&times;</span>
+  <div class="modal-content">
+    <img id="modalImage" src="" alt="Imagem ampliada">
+  </div>
+</div>
+
+<script>
+  function openModal(src) {
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImage');
+    modal.style.display = 'block';
+    modalImg.src = src;
+  }
+
+  function closeModal() {
+    const modal = document.getElementById('imageModal');
+    modal.style.display = 'none';
+  }
+
+  // Fechar modal ao clicar fora da imagem
+  window.onclick = function(event) {
+    const modal = document.getElementById('imageModal');
+    if (event.target == modal) {
+      modal.style.display = 'none';
+    }
+  }
+</script>
+{% endblock %}

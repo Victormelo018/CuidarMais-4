@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ client.user.username }} — CUIDARMAIS+</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 24px auto; }
+        header { display: flex; justify-content: space-between; align-items: center; }
+        .info { margin-bottom: 20px; }
+        .profile-pic { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; }
+        .default-pic { width: 100px; height: 100px; border-radius: 50%; background-color: #ddd; display: inline-block; margin-bottom: 10px; opacity: 0.5; }
+    </style>
+</head>
+<body>
+    <header>
+        {% if client.profile_picture %}
+            <img src="{{ client.profile_picture.url }}" alt="Foto de perfil de {{ client.user.username }}" class="profile-pic">
+        {% else %}
+            <div class="default-pic"></div>
+        {% endif %}
+        <h1>{{ client.user.username }}</h1>
+        <a href="{% url 'open_requests' %}">Voltar às solicitações</a>
+    </header>
+
+    <div class="info">
+        <p><strong>Cidade/Bairro:</strong> {{ client.city|default:"—" }} / {{ client.district|default:"—" }}</p>
+        {% if client.bio %}
+            <p><strong>Bio:</strong> {{ client.bio }}</p>
+        {% endif %}
+        {% if client.whatsapp_number %}
+            {% if completed_booking %}
+                <a href="https://wa.me/{{ client.whatsapp_number }}?text=Olá!%20Encontrei%20seu%20perfil%20no%20Cuidarmais%20e%20gostaria%20de%20falar%20sobre%20seus%20serviços." target="_blank" style="display: inline-block; background-color: #25d366; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">Conversar no WhatsApp</a>
+            {% else %}
+                <span style="display: inline-block; background-color: #ccc; color: #666; padding: 10px 20px; border-radius: 5px; font-weight: bold; cursor: not-allowed;">WhatsApp disponível após conclusão</span>
+            {% endif %}
+        {% endif %}
+    </div>
+</body>
+</html>
