@@ -24,25 +24,42 @@
                     <tr>
                         <td>{{ booking.request.title }}</td>
                         <td>
-                            {% if user.userprofile.user_type == 'professional' %}
-                                Cliente: {{ booking.request.user.username }}
+                            {% if user.professional_profile %}
+                                Cliente: {{ booking.client.username }}
                             {% else %}
                                 Profissional: {{ booking.professional.username }}
                             {% endif %}
                         </td>
-                        <td>{{ booking.price|floatformat:2 }}</td>
+                        <td>{{ booking.agreed_price|floatformat:2 }}</td>
                         <td>
                             <span class="status {{ booking.status|lower }}">
-                                {{ booking.status }}
+                                {{ booking.get_status_display }}
                             </span>
                         </td>
                         <td>{{ booking.created_at|date:"d/m/Y H:i" }}</td>
                         <td>
-                            {% if booking.status == 'Pendente' %}
-                                <a href="{% url 'confirm_booking' booking.id %}" class="btn-confirm"><i class="bi bi-check-circle"></i> Confirmar</a>
-                                <a href="{% url 'cancel_booking' booking.id %}" class="btn-cancel"><i class="bi bi-x-circle"></i> Cancelar</a>
+                            {% if user.professional_profile %}
+                                {% if booking.status == 'PENDENTE' %}
+                                    <a href="{% url 'booking_set_status' booking.id 'CONFIRMADO' %}" class="btn-confirm"><i class="bi bi-check-circle"></i> Confirmar</a>
+                                    <a href="{% url 'booking_set_status' booking.id 'CANCELADO' %}" class="btn-cancel"><i class="bi bi-x-circle"></i> Cancelar</a>
+                                {% else %}
+                                    <span class="no-action">—</span>
+                                {% endif %}
                             {% else %}
-                                <span class="no-action">—</span>
+                                {% if booking.status == 'CONFIRMADO' %}
+                                    <a href="{% url 'booking_set_status' booking.id 'CONCLUIDO' %}" class="btn-confirm"><i class="bi bi-check-circle"></i> Concluir serviço</a>
+                                {% elif booking.status == 'CONCLUIDO' and not booking.review %}
+                                    <a href="{% url 'review_create' booking.id %}" class="btn-confirm"><i class="bi bi-star"></i> Avaliar profissional</a>
+                                {% elif booking.review %}
+                                    <div class="review-info">
+                                        <strong>Avaliação:</strong> {{ booking.review.rating }}/5
+                                        {% if booking.review.comment %}
+                                            <br><em>"{{ booking.review.comment }}"</em>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <span class="no-action">—</span>
+                                {% endif %}
                             {% endif %}
                         </td>
                     </tr>

@@ -1,263 +1,222 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Editar Perfil — Cuidarmais+{% endblock %}
 
 {% block content %}
-<div class="profile-edit-container">
-    <h2>Editar Perfil</h2>
+<!-- força carregar o CSS global -->
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v=pe1">
 
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <input type="hidden" name="ajax" value="false">
-        {{ photo_formset.management_form }}
+<div class="pe-page">
+  <div class="profile-edit-container">
+      <h2>Editar Perfil</h2>
 
-        <!-- Foto de perfil -->
-        <div class="profile-picture-section">
-            {% if bio_form.profile_picture.value %}
-                <img src="{{ bio_form.profile_picture.value.url }}" alt="Foto de perfil" class="profile-picture" style="border-radius: 50%;">
-            {% else %}
-                <img src="/static/default-profile.png" alt="Foto de perfil padrão" class="profile-picture" style="opacity: 0.5; border-radius: 50%;">
-            {% endif %}
-            <button type="button" onclick="document.getElementById('profile_picture_input').click()">Alterar Foto de Perfil</button>
-            <input type="file" name="profile_picture" accept="image/*" style="display: none;" id="profile_picture_input" onchange="saveProfilePicture()">
-        </div>
+      <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {{ photo_formset.management_form }}
 
-        <!-- Bio e WhatsApp -->
-        <label>Biografia:</label>
-        {{ bio_form.bio }}
+          <!-- Foto de perfil -->
+          <div class="profile-picture-section">
+              <div class="profile-picture-container">
+                  {% if bio_form.profile_picture.value %}
+                      <img src="{{ bio_form.profile_picture.value.url }}" alt="Foto de perfil" class="profile-picture">
+                  {% else %}
+                      <img src="{% static 'default-profile.png' %}" alt="Foto de perfil padrão" class="profile-picture">
+                  {% endif %}
+                  <div class="edit-icon">✏️</div>
+              </div>
 
-        <label>Número do WhatsApp:</label>
-        {{ bio_form.whatsapp_number }}
+              <div class="profile-edit-options" id="profile-edit-options" style="display: none;">
+                  <button type="button" id="choose-photo-btn">Escolher Foto</button>
+                  <button type="button" id="save-photo-btn">Salvar Foto de Perfil</button>
+                  <button type="button" id="delete-photo-btn">Excluir Foto</button>
+              </div>
+              <input type="file" name="profile_picture" accept="image/*" style="display:none" id="profile_picture_input">
+          </div>
 
-        <!-- Categorias -->
-        <h3>Categorias de Serviço</h3>
-        {{ bio_form.categories }}
+          <label>Biografia: <span class="edit-icon" onclick="toggleBioEdit()">✏️</span></label>
+          {{ bio_form.bio }}
 
-        <!-- Galeria de fotos -->
-        <h3>Fotos de Trabalho</h3>
-        <div class="gallery-container" id="gallery">
-            {% for form in photo_formset %}
-                {% if form.instance.image %}
-                    <div class="gallery-item">
-                        <img src="{{ form.instance.image.url }}" alt="Foto">
-                        <div class="edit-icon" onclick="toggleEdit(this)"><i class="bi bi-pencil"></i></div>
-                        <div class="caption">{{ form.instance.caption }}</div>
-                        <div class="edit-form" style="display: none;">
-                            <label>Legenda:</label>
-                            {{ form.caption }}
-                            <button type="button" onclick="savePhoto({{ form.instance.id }}, this)">Salvar</button>
-                            <button type="button" class="delete-btn" onclick="deletePhoto({{ form.instance.id }})">Excluir</button>
-                        </div>
-                    </div>
-                {% endif %}
-            {% endfor %}
-        </div>
+          <label>Número do WhatsApp:</label>
+          {{ bio_form.whatsapp_number }}
 
-        <a href="#" class="add-photo-btn" onclick="addPhoto(); return false;"><i class="bi bi-plus-circle"></i> Adicionar nova foto</a>
+          <h3>Categorias de Serviço</h3>
+          {{ bio_form.categories }}
 
-        <button type="submit">Salvar Alterações</button>
-    </form>
+          <h3>Fotos de Trabalho</h3>
+          <div class="gallery-container" id="gallery">
+              {% for form in photo_formset %}
+                  {% if form.instance.image %}
+                      <div class="gallery-item" data-photo-id="{{ form.instance.id }}">
+                          <img src="{{ form.instance.image.url }}" alt="Foto">
+                          <div class="edit-icon"><i class="bi bi-pencil"></i></div>
+                          <div class="caption">{{ form.instance.caption }}</div>
+                          <div class="edit-form" style="display: none;">
+                              <label>Legenda:</label>
+                              {{ form.caption }}
+                              <button type="button" onclick="savePhoto({{ form.instance.id }}, this)">Salvar</button>
+                              <button type="button" class="delete-btn" onclick="deletePhoto({{ form.instance.id }}, this)">Excluir</button>
+                          </div>
+                      </div>
+                  {% endif %}
+              {% endfor %}
+          </div>
 
-    <script>
-        function toggleEdit(icon) {
-            const editForm = icon.nextElementSibling;
-            editForm.style.display = editForm.style.display === 'block' ? 'none' : 'block';
-        }
-
-        function savePhoto(photoId, button) {
-            const editForm = button.parentElement;
-            const captionInput = editForm.querySelector('input[type="text"]');
-            const caption = captionInput.value;
-
-            fetch(`/save-photo/${photoId}/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: `caption=${encodeURIComponent(caption)}`
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Update the caption display
-                    const galleryItem = editForm.parentElement;
-                    const captionDiv = galleryItem.querySelector('.caption');
-                    captionDiv.textContent = caption;
-                    // Hide the edit form
-                    editForm.style.display = 'none';
-                } else {
-                    alert('Erro ao salvar a legenda.');
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Erro ao salvar a legenda.');
-            });
-        }
-
-        function saveNewPhoto(button) {
-            const editForm = button.parentElement;
-            const imageInput = editForm.querySelector('input[type="file"]');
-            const captionInput = editForm.querySelector('input[type="text"]');
-            const image = imageInput.files[0];
-            const caption = captionInput.value;
-
-            if (!image) {
-                alert('Por favor, selecione uma imagem.');
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('image', image);
-            formData.append('caption', caption);
-
-            fetch('/save-new-photo/', {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Replace the edit form with the saved photo
-                    const galleryItem = editForm.parentElement;
-                    galleryItem.innerHTML = `
-                        <img src="${data.image_url}" alt="Foto">
-                        <div class="edit-icon" onclick="toggleEdit(this)"><i class="bi bi-pencil"></i></div>
-                        <div class="caption">${data.caption}</div>
-                        <div class="edit-form" style="display: none;">
-                            <label>Legenda:</label>
-                            ${data.caption}
-                            <button type="button" onclick="savePhoto(${data.photo_id}, this)">Salvar</button>
-                            <button type="button" class="delete-btn" onclick="deletePhoto(${data.photo_id})">Excluir</button>
-                        </div>
-                    `;
-                } else {
-                    alert('Erro ao salvar a nova foto: ' + (data.error || 'Erro desconhecido'));
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Erro ao salvar a nova foto.');
-            });
-        }
-
-        function deletePhoto(photoId) {
-            if (confirm('Tem certeza que deseja excluir essa foto?')) {
-                fetch(`/delete-photo/${photoId}/`, {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // Remove the gallery item from the DOM
-                        const galleryItem = document.querySelector(`.gallery-item:has(button[onclick*="deletePhoto(${photoId})"])`);
-                        if (galleryItem) {
-                            galleryItem.remove();
-                        }
-                    } else {
-                        alert('Erro ao excluir a foto.');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Erro ao excluir a foto.');
-                });
-            }
-        }
-
-        function deleteProfilePicture() {
-            if (confirm('Tem certeza que deseja excluir a foto de perfil?')) {
-                fetch('/delete-profile-picture/', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // Replace with default profile picture
-                        const profilePicSection = document.querySelector('.profile-picture-section');
-                        profilePicSection.innerHTML = `
-                            <img src="/static/default-profile.png" alt="Foto de perfil padrão" class="profile-picture" style="opacity: 0.5; border-radius: 50%;">
-                            <div class="edit-icon" onclick="document.getElementById('profile_picture_input').click()"><i class="bi bi-pencil"></i></div>
-                            <div style="display: flex; gap: 10px;">
-                                <button type="button" onclick="document.getElementById('profile_picture_input').click()">Escolher Foto</button>
-                                <button type="button" onclick="saveProfilePicture()">Salvar Foto de Perfil</button>
-                            </div>
-                            <input type="file" name="profile_picture" accept="image/*" style="display: none;" id="profile_picture_input">
-                        `;
-                    } else {
-                        alert('Erro ao excluir a foto de perfil.');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Erro ao excluir a foto de perfil.');
-                });
-            }
-        }
-
-        function saveProfilePicture() {
-            const fileInput = document.querySelector('input[name=profile_picture]');
-            const file = fileInput.files[0];
-            if (!file) {
-                alert('Por favor, selecione uma imagem para salvar.');
-                return;
-            }
-            const formData = new FormData();
-            formData.append('profile_picture', file);
-            formData.append('ajax', 'true');
-            fetch('{% url 'edit_profile' %}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Update the profile picture display
-                    const img = document.querySelector('.profile-picture-section img');
-                    img.src = data.image_url;
-                    alert('Foto de perfil salva com sucesso!');
-                } else {
-                    alert('Erro ao salvar a foto de perfil: ' + (data.error || 'Erro desconhecido'));
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Erro ao salvar a foto de perfil.');
-            });
-        }
-
-        function addPhoto() {
-            const totalForms = document.getElementById('id_form-TOTAL_FORMS');
-            let currentTotal = parseInt(totalForms.value);
-            const galleryDiv = document.getElementById('gallery');
-            const newForm = `
-                <div class="gallery-item">
-                    <div class="edit-form" style="display: block;">
-                        <p>Nova foto</p>
-                        <input type="file" name="form-${currentTotal}-image" accept="image/*">
-                        <label for="form-${currentTotal}-caption">Legenda:</label>
-                        <input type="text" name="form-${currentTotal}-caption" placeholder="Legenda">
-                        <input type="hidden" name="form-${currentTotal}-id" value="">
-                        <button type="button" onclick="saveNewPhoto(this)">Salvar</button>
-                    </div>
-                </div>
-            `;
-            galleryDiv.insertAdjacentHTML('beforeend', newForm);
-            totalForms.value = currentTotal + 1;
-        }
-    </script>
+          <button type="button" class="add-photo-btn"><i class="bi bi-plus-circle"></i> Adicionar nova foto</button>
+          <button type="submit" class="btn-primary-save">Salvar Alterações</button>
+      </form>
+  </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  function getCSRF(){const el=document.querySelector('[name=csrfmiddlewaretoken]');return el?el.value:''}
+
+  const profileOptions=document.getElementById('profile-edit-options');
+  const profileInput=document.getElementById('profile_picture_input');
+  const profilePencil=document.querySelector('.profile-picture-container .edit-icon');
+
+  if(profilePencil) profilePencil.addEventListener('click',()=>{
+    profileOptions.style.display=(profileOptions.style.display==='flex')?'none':'flex';
+  });
+
+  // Escolher + preview
+  const chooseBtn=document.getElementById('choose-photo-btn');
+  if(chooseBtn) chooseBtn.addEventListener('click',()=>profileInput.click());
+
+  if(profileInput){
+    profileInput.addEventListener('change', (e)=>{
+      const f=e.target.files[0]; if(!f) return;
+      const r=new FileReader();
+      r.onload=ev=>{
+        const img=document.querySelector('.profile-picture-container img');
+        if(img) img.src=ev.target.result;
+      };
+      r.readAsDataURL(f);
+    });
+  }
+
+  // Salvar perfil (AJAX simples)
+  const saveBtn=document.getElementById('save-photo-btn');
+  if(saveBtn) saveBtn.addEventListener('click',()=>{
+    const f=profileInput.files[0]; if(!f){alert('Escolha uma imagem.');return;}
+    const fd=new FormData(); fd.append('profile_picture', f);
+    fetch("{% url 'edit_profile' %}",{
+      method:'POST',
+      headers:{'X-CSRFToken':getCSRF(),'X-Requested-With':'XMLHttpRequest'},
+      body:fd
+    }).then(r=>r.json().catch(()=>({success:false}))).then(d=>{
+      alert(d.success?'Foto salva com sucesso!':'Erro ao salvar.');
+    });
+  });
+
+  // Excluir
+  const delBtn=document.getElementById('delete-photo-btn');
+  if(delBtn) delBtn.addEventListener('click',()=>{
+    if(!confirm('Excluir foto de perfil?')) return;
+    fetch('/delete-profile-picture/',{
+      method:'POST',
+      headers:{'X-CSRFToken':getCSRF()}
+    }).then(r=>r.json()).then(d=>{
+      if(d.success){
+        const img=document.querySelector('.profile-picture-container img');
+        if(img) img.src="{% static 'default-profile.png' %}";
+      }else alert('Erro ao excluir.');
+    });
+  });
+
+  // Galeria: toggle form by icon
+  const gallery=document.getElementById('gallery');
+  if(gallery){
+    gallery.addEventListener('click', (e)=>{
+      const icon=e.target.closest('.edit-icon');
+      if(icon){
+        const card=icon.closest('.gallery-item');
+        const form=card.querySelector('.edit-form');
+        form.style.display=(form.style.display==='block')?'none':'block';
+      }
+    });
+  }
+
+  // Add foto
+  const addBtn=document.querySelector('.add-photo-btn');
+  if(addBtn) addBtn.addEventListener('click',()=>{
+    const g=document.getElementById('gallery');
+    g.insertAdjacentHTML('beforeend',`
+      <div class="gallery-item">
+        <div class="edit-form" style="display:block;">
+          <p>Nova foto</p>
+          <input type="file" accept="image/*">
+          <label>Legenda:</label>
+          <input type="text" placeholder="Legenda">
+          <button type="button" onclick="saveNewPhoto(this)">Salvar</button>
+        </div>
+      </div>
+    `);
+  });
+
+  window.savePhoto=function(id,btn){
+    const form=btn.closest('.edit-form');
+    const caption=form.querySelector('input[type="text"]').value;
+    fetch('/save-photo/'+id+'/',{
+      method:'POST',
+      headers:{'X-CSRFToken':getCSRF()},
+      body:new URLSearchParams({caption})
+    }).then(r=>r.json()).then(d=>{
+      if(d.success){
+        form.style.display='none';
+        form.previousElementSibling.textContent=caption;
+      }else alert('Erro ao salvar legenda.');
+    });
+  };
+
+  window.deletePhoto=function(id,btn){
+    if(!confirm('Excluir foto?')) return;
+    fetch('/delete-photo/'+id+'/',{
+      method:'POST',
+      headers:{'X-CSRFToken':getCSRF()}
+    }).then(r=>r.json()).then(d=>{
+      if(d.success){ btn.closest('.gallery-item').remove(); }
+      else alert('Erro ao excluir foto.');
+    });
+  };
+
+  window.saveNewPhoto=function(btn){
+    const form=btn.closest('.edit-form');
+    const file=form.querySelector('input[type="file"]').files[0];
+    const caption=form.querySelector('input[type="text"]').value;
+    if(!file) return alert('Selecione uma imagem.');
+    const fd=new FormData(); fd.append('image',file); fd.append('caption',caption);
+    fetch('/save-new-photo/',{
+      method:'POST', headers:{'X-CSRFToken':getCSRF()}, body:fd
+    }).then(r=>r.json()).then(d=>{
+      if(d.success){
+        const g=document.getElementById('gallery');
+        g.insertAdjacentHTML('beforeend',`
+          <div class="gallery-item" data-photo-id="${d.photo_id}">
+            <img src="${d.image_url}" alt="Foto">
+            <div class="edit-icon"><i class="bi bi-pencil"></i></div>
+            <div class="caption">${d.caption}</div>
+            <div class="edit-form" style="display:none;">
+              <label>Legenda:</label>
+              <input type="text" value="${d.caption}">
+              <button type="button" onclick="savePhoto(${d.photo_id}, this)">Salvar</button>
+              <button type="button" class="delete-btn" onclick="deletePhoto(${d.photo_id}, this)">Excluir</button>
+            </div>
+          </div>
+        `);
+        form.closest('.gallery-item').remove();
+      }else alert('Erro ao adicionar: '+(d.error||'desconhecido'));
+    });
+  };
+
+  window.toggleBioEdit=function(){
+    const bioTextarea = document.querySelector('textarea[name="bio"]');
+    if(bioTextarea){
+      bioTextarea.focus();
+      bioTextarea.select();
+    }
+  };
+});
+</script>
 {% endblock %}

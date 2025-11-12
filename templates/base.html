@@ -29,7 +29,7 @@
                             <li><a href="{% url 'bookings_list' %}"><i class="bi bi-calendar-check"></i> Agendamentos</a></li>
                         {% endif %}
                         <li><a href="{% url 'history_list' %}"><i class="bi bi-star"></i> Histórico</a></li>
-                        <li><a href="{% url 'notifications_list' %}"><i class="bi bi-bell"></i> Notificações</a></li>
+                        <li><a href="{% url 'notifications_list' %}"><i class="bi bi-bell"></i> Notificações {% if unread_notifications > 0 %}<span class="notification-badge">{{ unread_notifications }}</span>{% endif %}</a></li>
                         <li><a href="{% url 'edit_profile' %}"><i class="bi bi-person-gear"></i> Perfil</a></li>
                         <li>
                             <form method="post" action="{% url 'logout' %}" style="display: inline;">

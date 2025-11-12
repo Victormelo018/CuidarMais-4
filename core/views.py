@@ -72,6 +72,10 @@ def professionals_list(request):
 
 @login_required
 def request_create(request):
+    # Only clients can create requests
+    if not hasattr(request.user, 'client_profile'):
+        return redirect('home')
+
     if request.method == "POST":
         form = RequestForm(request.POST)
         if form.is_valid():
@@ -92,12 +96,14 @@ def my_requests(request):
 
 @login_required
 def open_requests(request):
-    # Só profissionais podem ver
-    if not hasattr(request.user, 'professional_profile'):
-        return redirect('home')
-
-    qs = Request.objects.filter(status="ABERTA").select_related("category", "client", "client__client_profile").order_by("-created_at")
-    return render(request, "open_requests.html", {"requests": qs})
+    if hasattr(request.user, 'professional_profile'):
+        # Professionals see all open requests
+        qs = Request.objects.filter(status="ABERTA").select_related("category", "client", "client__client_profile").order_by("-created_at")
+        return render(request, "open_requests.html", {"requests": qs})
+    else:
+        # Clients see their own open requests
+        qs = Request.objects.filter(client=request.user, status="ABERTA").select_related('category').order_by('-created_at')
+        return render(request, "my_requests.html", {"requests": qs})
 
 
 @login_required
@@ -124,7 +130,8 @@ def propose_to_request(request, request_id: int):
             # Create notification for the client
             Notification.objects.create(
                 user=req.client,
-                message="Você tem 1 nova proposta recebida."
+                message="Você tem 1 nova proposta recebida.",
+                redirect_url=f"/requests/{req.id}/"
             )
 
             return redirect("open_requests")
@@ -137,8 +144,12 @@ def propose_to_request(request, request_id: int):
 
 @login_required
 def request_detail(request, request_id: int):
-    # só o dono da solicitação pode ver
-    req = get_object_or_404(Request, id=request_id, client=request.user)
+    req = get_object_or_404(Request, id=request_id)
+
+    # Allow access if user is the client or has submitted a proposal to this request
+    if req.client != request.user and not req.proposals.filter(professional=request.user).exists():
+        return redirect('home')
+
     proposals = req.proposals.select_related("professional").order_by("-created_at")
     return render(request, "request_detail.html", {"req": req, "proposals": proposals})
 
@@ -169,7 +180,8 @@ def accept_proposal(request, proposal_id: int):
         # Create notification for the professional
         Notification.objects.create(
             user=prop.professional,
-            message="Sua proposta foi aceita! Verifique seus agendamentos."
+            message="Sua proposta foi aceita! Verifique a solicitação.",
+            redirect_url=f"/requests/{prop.request.id}/"
         )
 
         return redirect("bookings_list")
@@ -321,41 +333,55 @@ def professional_detail(request, pk: int):
 
 @login_required
 def edit_profile(request):
-    if not hasattr(request.user, 'professional_profile'):
-        return redirect('complete_profile')
-    professional = get_object_or_404(ProfessionalProfile, user=request.user)
+    if hasattr(request.user, 'professional_profile'):
+        # Lógica para profissionais
+        profile = request.user.professional_profile
+        if request.method == 'POST' and request.FILES.get('profile_picture'):
+            image = request.FILES['profile_picture']
+            profile.profile_picture = image
+            profile.save()
 
-    if request.method == 'POST':
-        if 'profile_picture' in request.FILES and request.POST.get('ajax') == 'true':
-            # Handle profile picture upload separately via AJAX
-            professional.profile_picture = request.FILES['profile_picture']
-            professional.save()
-            return JsonResponse({'success': True, 'image_url': professional.profile_picture.url})
-        else:
-            bio_form = ProfessionalBioForm(request.POST, instance=professional)
-            photo_formset = WorkPhotoFormSet(request.POST, request.FILES, instance=professional, queryset=WorkPhoto.objects.filter(professional=professional))
+            # Se for AJAX, devolve JSON para o fetch()
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('ajax') == 'true':
+                return JsonResponse({
+                    'success': True,
+                    'image_url': profile.profile_picture.url
+                })
+        elif request.method == 'POST':
+            bio_form = ProfessionalBioForm(request.POST, instance=profile)
+            photo_formset = WorkPhotoFormSet(request.POST, request.FILES, instance=profile, queryset=WorkPhoto.objects.filter(professional=profile))
 
             if bio_form.is_valid():
                 bio_form.save()
             if photo_formset.is_valid():
                 instances = photo_formset.save(commit=False)
                 for instance in instances:
-                    instance.professional = professional
+                    instance.professional = profile
                     instance.save()
                 photo_formset.save_m2m()  # Embora não haja m2m, para consistência
             messages.success(request, 'Perfil atualizado com sucesso!')
             return redirect('home')
-    else:
-        professional.refresh_from_db()
-        bio_form = ProfessionalBioForm(instance=professional)
-        photo_formset = WorkPhotoFormSet(instance=professional, queryset=WorkPhoto.objects.filter(professional=professional))
 
-    context = {
-        'bio_form': bio_form,
-        'photo_formset': photo_formset,
-        'professional': professional,
-    }
-    return render(request, 'profile_edit.html', context)
+        # Se não for POST ou não tiver imagem, renderiza normalmente
+        bio_form = ProfessionalBioForm(instance=profile)
+        photo_formset = WorkPhotoFormSet(instance=profile, queryset=WorkPhoto.objects.filter(professional=profile))
+        return render(request, 'profile_edit.html', {
+            'bio_form': bio_form,
+            'photo_formset': photo_formset,
+            'professional': profile,
+        })
+    else:
+        # Lógica para clientes
+        profile = request.user.client_profile
+        if request.method == 'POST':
+            form = ClientProfileForm(request.POST, request.FILES, instance=profile)
+            if form.is_valid():
+                form.save()
+                messages.success(request, 'Perfil atualizado com sucesso!')
+                return redirect('home')
+        else:
+            form = ClientProfileForm(instance=profile)
+        return render(request, 'complete_profile.html', {'form': form})
 
 @login_required
 def save_photo(request, photo_id):
@@ -431,12 +457,8 @@ def mark_notification_read(request, notification_id):
         notification.is_read = True
         notification.save()
 
-        # Determine redirect URL based on notification message
-        redirect_url = None
-        if "proposta" in notification.message.lower():
-            redirect_url = '/requests/'  # Redirect to my_requests for clients
-        elif "aceita" in notification.message.lower():
-            redirect_url = '/bookings/'  # Redirect to bookings for professionals
+        # Use the stored redirect_url
+        redirect_url = notification.redirect_url or '/'
 
         return JsonResponse({'success': True, 'redirect_url': redirect_url})
     return JsonResponse({'success': False}, status=400)

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Nova Solicitação — Cuidarmais+{% endblock %}
+
+{% block content %}
+<div class="request-form-container">
+    <h1><i class="bi bi-plus-circle"></i> Nova Solicitação</h1>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="request-form-grid">
+            <div class="form-row">
+                <label for="category">Categoria:</label>
+                {{ form.category }}
+            </div>
+
+            <div class="form-row">
+                <label for="title">Título:</label>
+                {{ form.title }}
+            </div>
+
+            <div class="form-row full-width">
+                <label for="description">Descrição:</label>
+                {{ form.description }}
+            </div>
+
+            <div class="form-row">
+                <label for="city">Cidade:</label>
+                {{ form.city }}
+            </div>
+
+            <div class="form-row">
+                <label for="district">Bairro:</label>
+                {{ form.district }}
+            </div>
+
+            <div class="form-row">
+                <label for="preferred_date">Data/horário preferido:</label>
+                {{ form.preferred_date }}
+            </div>
+
+            <div class="form-row">
+                <label for="budget">Orçamento sugerido (R$):</label>
+                {{ form.budget }}
+            </div>
+        </div>
+
+        <button type="submit" class="btn-submit">Salvar</button>
+    </form>
+
+    <div class="links">
+        <a href="{% url 'my_requests' %}">Ver minhas solicitações</a> •
+        <a href="{% url 'home' %}">Home</a>
+    </div>
+</div>
+{% endblock %}

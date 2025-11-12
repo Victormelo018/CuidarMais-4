@@ -3,82 +3,285 @@
 {% block title %}{{ professional.user.username }} — CUIDARMAIS+{% endblock %}
 
 {% block content %}
-<div class="professional-profile">
-  <div class="profile-header">
-    {% if professional.profile_picture %}
-        <img src="{{ professional.profile_picture.url }}" alt="Foto de perfil de {{ professional.user.username }}" onclick="openModal('{{ professional.profile_picture.url }}')">
-    {% endif %}
-    <h2>{{ professional.user.username }}</h2>
-    <a href="{% url 'professionals_list' %}">Voltar à lista</a>
+<style>
+.professional-profile-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.profile-picture-section {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.profile-picture-container {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 10px;
+}
+
+.profile-picture {
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+    border: 3px solid #007bff;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.profile-details {
+    margin-bottom: 30px;
+}
+
+.profile-details label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+.profile-details p {
+    margin-bottom: 15px;
+}
+
+.whatsapp-btn {
+    display: inline-block;
+    background: #25d366;
+    color: white;
+    padding: 12px 24px;
+    text-decoration: none;
+    border-radius: 5px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: background 0.3s;
+}
+
+.whatsapp-btn:hover {
+    background: #128c7e;
+}
+
+.whatsapp-btn.disabled {
+    background-color: #ccc;
+    color: #666;
+    cursor: not-allowed;
+}
+
+.gallery-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.gallery-item {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.gallery-item img {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.gallery-item .caption {
+    padding: 10px;
+    background: white;
+    font-size: 14px;
+}
+
+.reviews {
+    margin-top: 30px;
+}
+
+.review-card {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.edit-link {
+    margin-left: 20px;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.edit-link:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+    .profile-picture {
+        width: 120px;
+        height: 120px;
+    }
+    .gallery-container {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+}
+</style>
+
+<div class="professional-profile-container">
+    <a href="{% url 'professionals_list' %}" class="back-link">← Voltar à lista</a>
     {% if user.is_authenticated and user.professional_profile == professional %}
-        <a href="{% url 'edit_profile' %}" style="margin-left: 20px;">✏️ Editar perfil</a>
-    {% endif %}
-  </div>
-
-  {% if messages %}
-      <div class="messages">
-          {% for message in messages %}
-              <div class="alert alert-success">{{ message }}</div>
-          {% endfor %}
-      </div>
-  {% endif %}
-
-  <div class="profile-details">
-    <p><strong>Categoria:</strong>
-        {% for c in professional.categories.all %}
-            {{ c.name }}{% if not forloop.last %}, {% endif %}
-        {% empty %} — {% endfor %}
-    </p>
-    <p><strong>Cidade/Bairro:</strong> {{ professional.city|default:"—" }} / {{ professional.district|default:"—" }}</p>
-    <p><strong>Preço base:</strong> R$ {{ professional.base_price }}</p>
-    <p><strong>Média de avaliações:</strong>
-        {% if avg_rating %}
-            ⭐ {{ avg_rating }} de 5 ({{ review_count }} avaliações)
-        {% else %}
-            Sem avaliações ainda
-        {% endif %}
-    </p>
-    <p><strong>Serviços concluídos:</strong> {{ completed_services_count }}</p>
-    {% if professional.bio %}
-        <p><strong>Bio:</strong> {{ professional.bio }}</p>
+        <a href="{% url 'edit_profile' %}" class="edit-link">✏️ Editar perfil</a>
     {% endif %}
 
-    {% if professional.whatsapp_number %}
-        {% if completed_booking %}
-            <a href="https://wa.me/{{ professional.whatsapp_number }}?text=Olá!%20Encontrei%20seu%20perfil%20no%20Cuidarmais%20e%20gostaria%20de%20falar%20sobre%20seus%20serviços." target="_blank" class="whatsapp-btn">
-                <i class="bi bi-whatsapp"></i> Conversar no WhatsApp
-            </a>
-        {% else %}
-            <span class="whatsapp-btn disabled" style="background-color: #ccc; color: #666; cursor: not-allowed;">WhatsApp disponível após conclusão</span>
-        {% endif %}
-    {% endif %}
-  </div>
+    <h2 style="text-align: center; margin-bottom: 30px;">{{ professional.user.username }}</h2>
 
-  {% if professional.photos.all %}
-  <div class="gallery">
-    <h3>📸 Galeria de Fotos</h3>
-    <div class="gallery-grid">
-      {% for photo in professional.photos.all %}
-        <img src="{{ photo.image.url }}" alt="{{ photo.caption }}" onclick="openModal('{{ photo.image.url }}')">
-      {% endfor %}
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="alert alert-success">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Foto de perfil -->
+    <div class="profile-picture-section">
+        <div class="profile-picture-container">
+            {% if professional.profile_picture %}
+                <img src="{{ professional.profile_picture.url }}" alt="Foto de perfil de {{ professional.user.username }}" class="profile-picture" onclick="openModal('{{ professional.profile_picture.url }}')">
+            {% else %}
+                <img src="/static/default-profile.png" alt="Foto de perfil padrão" class="profile-picture">
+            {% endif %}
+        </div>
     </div>
-  </div>
-  {% endif %}
 
-  {% if reviews %}
-  <div class="reviews">
-    <h3>⭐ Avaliações</h3>
-    {% for review in reviews %}
-      <div class="review-card">
-        <strong>{{ review.client.username }} - {{ review.rating }}/5</strong>
-        <p>{{ review.comment }}</p>
-      </div>
-    {% endfor %}
-  </div>
-  {% endif %}
+    <div class="profile-details">
+        <label>Biografia:</label>
+        <p>{{ professional.bio|default:"—" }}</p>
+
+        <label>Número do WhatsApp:</label>
+        <p>{{ professional.whatsapp_number|default:"—" }}</p>
+
+        <label>Categorias de Serviço:</label>
+        <p>
+            {% for c in professional.categories.all %}
+                {{ c.name }}{% if not forloop.last %}, {% endif %}
+            {% empty %} — {% endfor %}
+        </p>
+
+        <label>Cidade/Bairro:</label>
+        <p>{{ professional.city|default:"—" }} / {{ professional.district|default:"—" }}</p>
+
+        <label>Preço base:</label>
+        <p>R$ {{ professional.base_price }}</p>
+
+        <label>Média de avaliações:</label>
+        <p>
+            {% if avg_rating %}
+                ⭐ {{ avg_rating }} de 5 ({{ review_count }} avaliações)
+            {% else %}
+                Sem avaliações ainda
+            {% endif %}
+        </p>
+
+        <label>Serviços concluídos:</label>
+        <p>{{ completed_services_count }}</p>
+
+        {% if professional.whatsapp_number %}
+            {% if completed_booking %}
+                <a href="https://wa.me/{{ professional.whatsapp_number }}?text=Olá!%20Encontrei%20seu%20perfil%20no%20Cuidarmais%20e%20gostaria%20de%20falar%20sobre%20seus%20serviços." target="_blank" class="whatsapp-btn">
+                    <i class="bi bi-whatsapp"></i> Conversar no WhatsApp
+                </a>
+            {% else %}
+                <span class="whatsapp-btn disabled">WhatsApp disponível após conclusão</span>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    {% if professional.photos.all %}
+    <h3>Fotos de Trabalho</h3>
+    <div class="gallery-container" id="gallery">
+        {% for photo in professional.photos.all %}
+            <div class="gallery-item">
+                <img src="{{ photo.image.url }}" alt="{{ photo.caption }}" onclick="openModal('{{ photo.image.url }}')">
+                {% if photo.caption %}
+                    <div class="caption">{{ photo.caption }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if reviews %}
+    <div class="reviews">
+        <h3>⭐ Avaliações</h3>
+        {% for review in reviews %}
+        <div class="review-card">
+            <strong>{{ review.client.username }} - {{ review.rating }}/5</strong>
+            <p>{{ review.comment }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
 </div>
 
 <!-- Modal para exibir imagem ampliada -->
+<style>
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 10000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: rgba(0,0,0,0.8);
+}
+
+.modal-content {
+  margin: auto;
+  display: block;
+  width: 80%;
+  max-width: 700px;
+}
+
+#modalImage {
+  width: 100%;
+  height: auto;
+}
+
+.close {
+  position: absolute;
+  top: 15px;
+  right: 35px;
+  color: #f1f1f1;
+  font-size: 40px;
+  font-weight: bold;
+  transition: 0.3s;
+  cursor: pointer;
+}
+
+.close:hover,
+.close:focus {
+  color: #bbb;
+  text-decoration: none;
+}
+</style>
+
 <div id="imageModal" class="modal">
   <span class="close" onclick="closeModal()">&times;</span>
   <div class="modal-content">
