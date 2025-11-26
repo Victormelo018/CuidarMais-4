@@ -16,22 +16,35 @@
           {{ photo_formset.management_form }}
 
           <!-- Foto de perfil -->
-          <div class="profile-picture-section">
-              <div class="profile-picture-container">
-                  {% if bio_form.profile_picture.value %}
-                      <img src="{{ bio_form.profile_picture.value.url }}" alt="Foto de perfil" class="profile-picture">
-                  {% else %}
-                      <img src="{% static 'default-profile.png' %}" alt="Foto de perfil padrão" class="profile-picture">
-                  {% endif %}
-                  <div class="edit-icon">✏️</div>
+          <div class="profile-picture-section" style="text-align: center; margin-bottom: 15px;">
+              <div class="profile-picture-container" style="position: relative; display: inline-block;">
+
+                  <img id="profile-picture"
+                      src="{% if professional.profile_picture and professional.profile_picture.name %}
+                              {{ professional.profile_picture.url }}
+                           {% else %}
+                              {% static 'img/default-profile.png' %}
+                           {% endif %}"
+                      alt="Foto de perfil"
+                      style="width: 140px; height: 140px; border-radius: 50%; object-fit: cover; border: 2px solid #007bff;">
+
+                  <!-- Ícone de edição (sempre visível) -->
+                  <button type="button" id="edit-icon"
+                      onclick="toggleProfileOptions()"
+                      style="position: absolute; bottom: 5px; right: 5px; background: white; border: 1px solid #ccc;
+                             border-radius: 50%; width: 30px; height: 30px; font-size: 14px; cursor: pointer;">
+                      ✏️
+                  </button>
               </div>
 
-              <div class="profile-edit-options" id="profile-edit-options" style="display: none;">
+              <!-- Menu de ações (oculto inicialmente) -->
+              <div id="profile-edit-options" style="display: none; margin-top: 10px;">
                   <button type="button" id="choose-photo-btn">Escolher Foto</button>
-                  <button type="button" id="save-photo-btn">Salvar Foto de Perfil</button>
+                  <button type="button" id="save-photo-btn">Salvar Foto</button>
                   <button type="button" id="delete-photo-btn">Excluir Foto</button>
               </div>
-              <input type="file" name="profile_picture" accept="image/*" style="display:none" id="profile_picture_input">
+
+              <input type="file" accept="image/*" id="profile_picture_input" style="display: none;">
           </div>
 
           <label>Biografia: <span class="edit-icon" onclick="toggleBioEdit()">✏️</span></label>
@@ -70,79 +83,153 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  function getCSRF(){const el=document.querySelector('[name=csrfmiddlewaretoken]');return el?el.value:''}
+  const editIcon = document.getElementById('edit-icon');
+  const editOptions = document.getElementById('profile-edit-options');
+  const fileInput = document.getElementById('profile_picture_input');
+  const profileImg = document.getElementById('profile-picture');
 
-  const profileOptions=document.getElementById('profile-edit-options');
-  const profileInput=document.getElementById('profile_picture_input');
-  const profilePencil=document.querySelector('.profile-picture-container .edit-icon');
-
-  if(profilePencil) profilePencil.addEventListener('click',()=>{
-    profileOptions.style.display=(profileOptions.style.display==='flex')?'none':'flex';
+  // Toggle edit menu
+  editIcon.addEventListener('click', (e) => {
+    e.stopPropagation();
+    editOptions.style.display = editOptions.style.display === 'flex' ? 'none' : 'flex';
   });
 
-  // Escolher + preview
-  const chooseBtn=document.getElementById('choose-photo-btn');
-  if(chooseBtn) chooseBtn.addEventListener('click',()=>profileInput.click());
-
-  if(profileInput){
-    profileInput.addEventListener('change', (e)=>{
-      const f=e.target.files[0]; if(!f) return;
-      const r=new FileReader();
-      r.onload=ev=>{
-        const img=document.querySelector('.profile-picture-container img');
-        if(img) img.src=ev.target.result;
-      };
-      r.readAsDataURL(f);
-    });
-  }
-
-  // Salvar perfil (AJAX simples)
-  const saveBtn=document.getElementById('save-photo-btn');
-  if(saveBtn) saveBtn.addEventListener('click',()=>{
-    const f=profileInput.files[0]; if(!f){alert('Escolha uma imagem.');return;}
-    const fd=new FormData(); fd.append('profile_picture', f);
-    fetch("{% url 'edit_profile' %}",{
-      method:'POST',
-      headers:{'X-CSRFToken':getCSRF(),'X-Requested-With':'XMLHttpRequest'},
-      body:fd
-    }).then(r=>r.json().catch(()=>({success:false}))).then(d=>{
-      alert(d.success?'Foto salva com sucesso!':'Erro ao salvar.');
-    });
+  // Instant preview
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => profileImg.src = ev.target.result;
+    reader.readAsDataURL(file);
   });
 
-  // Excluir
-  const delBtn=document.getElementById('delete-photo-btn');
-  if(delBtn) delBtn.addEventListener('click',()=>{
-    if(!confirm('Excluir foto de perfil?')) return;
-    fetch('/delete-profile-picture/',{
-      method:'POST',
-      headers:{'X-CSRFToken':getCSRF()}
-    }).then(r=>r.json()).then(d=>{
-      if(d.success){
-        const img=document.querySelector('.profile-picture-container img');
-        if(img) img.src="{% static 'default-profile.png' %}";
-      }else alert('Erro ao excluir.');
+  // Save photo (AJAX)
+  document.getElementById('save-photo-btn').addEventListener('click', () => {
+    const file = fileInput.files[0];
+    if (!file) return alert('Selecione uma imagem antes de salvar.');
+    const formData = new FormData();
+    formData.append('profile_picture', file);
+    fetch("{% url 'edit_profile' %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+      body: formData
+    })
+    .then(r => r.json())
+    .then(d => alert(d.success ? 'Foto salva com sucesso!' : 'Erro ao salvar foto.'));
+  });
+
+  // Delete photo
+  document.getElementById('delete-photo-btn').addEventListener('click', () => {
+    fetch('/delete-profile-picture/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) profileImg.src = '{% static "img/default-profile.png" %}';
     });
   });
 
-  // Galeria: toggle form by icon
-  const gallery=document.getElementById('gallery');
-  if(gallery){
-    gallery.addEventListener('click', (e)=>{
-      const icon=e.target.closest('.edit-icon');
-      if(icon){
-        const card=icon.closest('.gallery-item');
-        const form=card.querySelector('.edit-form');
-        form.style.display=(form.style.display==='block')?'none':'block';
+  // Modal to view image
+  profileImg.addEventListener('click', () => {
+    const modal = document.getElementById('modal-preview');
+    modal.innerHTML = `
+      <div class="modal-content">
+        <button class="close-btn">&times;</button>
+        <img src="${profileImg.src}" alt="Preview">
+      </div>
+    `;
+    modal.classList.add('show');
+    document.body.style.overflow = 'hidden';
+
+    const closeModal = () => {
+      modal.classList.remove('show');
+      document.body.style.overflow = 'auto';
+      // Remove content after animation
+      setTimeout(() => {
+        modal.innerHTML = '';
+      }, 300);
+    };
+
+    // Close on button click
+    modal.querySelector('.close-btn').addEventListener('click', closeModal);
+
+    // Close on click outside image
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeModal();
       }
     });
+
+    // Close on ESC key
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        document.removeEventListener('keydown', handleEscape);
+      }
+    };
+    document.addEventListener('keydown', handleEscape);
+  });
+
+
+
+  // Gallery functionality
+  const gallery = document.getElementById('gallery');
+  if (gallery) {
+    gallery.addEventListener('click', (e) => {
+      const icon = e.target.closest('.edit-icon');
+      if (icon) {
+        const card = icon.closest('.gallery-item');
+        const form = card.querySelector('.edit-form');
+        form.style.display = form.style.display === 'block' ? 'none' : 'block';
+      }
+    });
+
+    // Open gallery images in modal
+    const galleryImages = gallery.querySelectorAll('img');
+    galleryImages.forEach(img => {
+      img.addEventListener('click', () => {
+        const modal = document.getElementById('modal-preview');
+        modal.innerHTML = `
+          <div class="modal-content">
+            <button class="close-btn">&times;</button>
+            <img src="${img.src}" alt="Preview">
+          </div>
+        `;
+        modal.classList.add('show');
+        document.body.style.overflow = 'hidden';
+
+        const closeModal = () => {
+          modal.classList.remove('show');
+          document.body.style.overflow = 'auto';
+          setTimeout(() => {
+            modal.innerHTML = '';
+          }, 300);
+        };
+
+        modal.querySelector('.close-btn').addEventListener('click', closeModal);
+
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            closeModal();
+          }
+        });
+
+        const handleEscape = (e) => {
+          if (e.key === 'Escape') {
+            closeModal();
+            document.removeEventListener('keydown', handleEscape);
+          }
+        };
+        document.addEventListener('keydown', handleEscape);
+      });
+    });
   }
 
-  // Add foto
-  const addBtn=document.querySelector('.add-photo-btn');
-  if(addBtn) addBtn.addEventListener('click',()=>{
-    const g=document.getElementById('gallery');
-    g.insertAdjacentHTML('beforeend',`
+  // Add new photo
+  document.querySelector('.add-photo-btn').addEventListener('click', () => {
+    const g = document.getElementById('gallery');
+    g.insertAdjacentHTML('beforeend', `
       <div class="gallery-item">
         <div class="edit-form" style="display:block;">
           <p>Nova foto</p>
@@ -155,44 +242,66 @@ document.addEventListener('DOMContentLoaded', () => {
     `);
   });
 
-  window.savePhoto=function(id,btn){
-    const form=btn.closest('.edit-form');
-    const caption=form.querySelector('input[type="text"]').value;
-    fetch('/save-photo/'+id+'/',{
-      method:'POST',
-      headers:{'X-CSRFToken':getCSRF()},
-      body:new URLSearchParams({caption})
-    }).then(r=>r.json()).then(d=>{
-      if(d.success){
-        form.style.display='none';
-        form.previousElementSibling.textContent=caption;
-      }else alert('Erro ao salvar legenda.');
+  // Bio edit
+  window.toggleBioEdit = function() {
+    const bioTextarea = document.querySelector('textarea[name="bio"]');
+    if (bioTextarea) {
+      bioTextarea.focus();
+      bioTextarea.select();
+    }
+  };
+
+  // Save photo caption
+  window.savePhoto = function(id, btn) {
+    const form = btn.closest('.edit-form');
+    const caption = form.querySelector('input[type="text"]').value;
+    fetch('/save-photo/' + id + '/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+      body: new URLSearchParams({ caption })
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        form.style.display = 'none';
+        form.previousElementSibling.textContent = caption;
+      } else alert('Erro ao salvar legenda.');
     });
   };
 
-  window.deletePhoto=function(id,btn){
-    if(!confirm('Excluir foto?')) return;
-    fetch('/delete-photo/'+id+'/',{
-      method:'POST',
-      headers:{'X-CSRFToken':getCSRF()}
-    }).then(r=>r.json()).then(d=>{
-      if(d.success){ btn.closest('.gallery-item').remove(); }
+  // Delete photo
+  window.deletePhoto = function(id, btn) {
+    if (!confirm('Excluir foto?')) return;
+    fetch('/delete-photo/' + id + '/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) btn.closest('.gallery-item').remove();
       else alert('Erro ao excluir foto.');
     });
   };
 
-  window.saveNewPhoto=function(btn){
-    const form=btn.closest('.edit-form');
-    const file=form.querySelector('input[type="file"]').files[0];
-    const caption=form.querySelector('input[type="text"]').value;
-    if(!file) return alert('Selecione uma imagem.');
-    const fd=new FormData(); fd.append('image',file); fd.append('caption',caption);
-    fetch('/save-new-photo/',{
-      method:'POST', headers:{'X-CSRFToken':getCSRF()}, body:fd
-    }).then(r=>r.json()).then(d=>{
-      if(d.success){
-        const g=document.getElementById('gallery');
-        g.insertAdjacentHTML('beforeend',`
+  // Save new photo
+  window.saveNewPhoto = function(btn) {
+    const form = btn.closest('.edit-form');
+    const file = form.querySelector('input[type="file"]').files[0];
+    const caption = form.querySelector('input[type="text"]').value;
+    if (!file) return alert('Selecione uma imagem.');
+    const fd = new FormData();
+    fd.append('image', file);
+    fd.append('caption', caption);
+    fetch('/save-new-photo/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+      body: fd
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        const g = document.getElementById('gallery');
+        g.insertAdjacentHTML('beforeend', `
           <div class="gallery-item" data-photo-id="${d.photo_id}">
             <img src="${d.image_url}" alt="Foto">
             <div class="edit-icon"><i class="bi bi-pencil"></i></div>
@@ -206,17 +315,20 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         `);
         form.closest('.gallery-item').remove();
-      }else alert('Erro ao adicionar: '+(d.error||'desconhecido'));
+      } else alert('Erro ao adicionar: ' + (d.error || 'desconhecido'));
     });
   };
+});
+</script>
 
-  window.toggleBioEdit=function(){
-    const bioTextarea = document.querySelector('textarea[name="bio"]');
-    if(bioTextarea){
-      bioTextarea.focus();
-      bioTextarea.select();
-    }
-  };
+<script>
+function toggleProfileOptions() {
+    const menu = document.getElementById('profile-edit-options');
+    menu.style.display = (menu.style.display === "none" || menu.style.display === "") ? "block" : "none";
+}
+
+document.getElementById('choose-photo-btn').addEventListener('click', () => {
+    document.getElementById('profile_picture_input').click();
 });
 </script>
 {% endblock %}

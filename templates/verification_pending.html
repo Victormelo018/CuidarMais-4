@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Verificação Pendente — Cuidarmais+{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;margin:60px auto;padding:30px;background:#fff;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,0.1);text-align:center;">
+  <h2>Verificação Pendente</h2>
+  <p>Seu cadastro foi recebido com sucesso! 🩺</p>
+  <p>Nossa equipe vai analisar seus documentos e ativar seu perfil de profissional assim que forem aprovados.</p>
+  <p>Enquanto isso, você pode editar seu perfil e adicionar fotos de trabalho.</p>
+  <a href="{% url 'edit_profile' %}" style="display:inline-block;margin-top:15px;padding:10px 20px;background:#28a745;color:#fff;border-radius:5px;text-decoration:none;margin-right:10px;">Editar Perfil</a>
+  <a href="{% url 'login' %}" style="display:inline-block;margin-top:15px;padding:10px 20px;background:#007bff;color:#fff;border-radius:5px;text-decoration:none;">Voltar para Login</a>
+</div>
+{% endblock %}

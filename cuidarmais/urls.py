@@ -12,7 +12,7 @@ from core.views import (
     request_create, my_requests,
     open_requests, propose_to_request,
     request_detail, accept_proposal,
-    bookings_list, booking_set_status, review_create, register, complete_profile, edit_profile, history_list, save_photo, save_new_photo, delete_photo, delete_profile_picture, notifications_list, mark_notification_read,
+    bookings_list, booking_set_status, review_create, register, complete_profile, edit_profile, history_list, save_photo, save_new_photo, delete_photo, delete_profile_picture, notifications_list, mark_notification_read, custom_login, verification_pending, register_success,
 )
 
 urlpatterns = [
@@ -41,7 +41,7 @@ urlpatterns = [
     path("history/", history_list, name="history_list"),
 
     # Auth
-    path('login/',  auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
+    path('login/', custom_login, name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
 
     path('register/', register, name='register'),
@@ -58,6 +58,9 @@ urlpatterns = [
 
     path('notifications/', notifications_list, name='notifications_list'),
     path('mark-notification-read/<int:notification_id>/', mark_notification_read, name='mark_notification_read'),
+
+    path('verification-pending/', verification_pending, name='verification_pending'),
+    path('register-success/', register_success, name='register_success'),
 
 ]
 

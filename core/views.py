@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth import login
+from django.contrib.auth import login, authenticate, logout
 from django.contrib import messages
 from django.db.models import Q, Avg
 from django.http import JsonResponse
@@ -38,6 +38,7 @@ def professionals_list(request):
 
     qs = ProfessionalProfile.objects.select_related("user").prefetch_related("categories").all()
 
+    qs = qs.filter(verified=True) # Only show verified professionals
     if q:
         qs = qs.filter(
             Q(user__username__icontains=q) |
@@ -112,6 +113,10 @@ def propose_to_request(request, request_id: int):
     if not hasattr(request.user, 'professional_profile'):
         return redirect('home')
 
+    # Prevent unverified professionals from sending proposals
+    if not request.user.professional_profile.verified:
+        messages.error(request, "Seu cadastro está em análise. Você ainda não pode enviar propostas.")
+        return redirect('home') # Or a specific page for unverified professionals
     req = get_object_or_404(Request, id=request_id, status="ABERTA")
 
     # Verificar se o profissional já enviou uma proposta para esta solicitação
@@ -254,46 +259,61 @@ def history_list(request):
 
 @login_required
 def complete_profile(request):
-    if hasattr(request.user, 'client_profile'):
-        profile = request.user.client_profile
-        form_class = ClientProfileForm
-    elif hasattr(request.user, 'professional_profile'):
-        profile = request.user.professional_profile
-        form_class = ProfessionalProfileForm
-    else:
-        return redirect('home')
+    # Only clients can edit profile via this view
+    if not hasattr(request.user, 'client_profile'):
+        return redirect('edit_profile')
 
+    profile = request.user.client_profile
     if request.method == 'POST':
-        form = form_class(request.POST, request.FILES, instance=profile)
+        form = ClientProfileForm(request.POST, request.FILES, instance=profile)
         if form.is_valid():
             form.save()
             messages.success(request, '✅ Perfil atualizado com sucesso!')
             return redirect('home')
     else:
-        form = form_class(instance=profile)
+        form = ClientProfileForm(instance=profile)
 
     return render(request, 'complete_profile.html', {'form': form})
 
 
 def register(request):
     if request.method == 'POST':
-        form = CustomUserCreationForm(request.POST)
+        form = CustomUserCreationForm(request.POST, request.FILES)
         if form.is_valid():
             user = form.save()
             user_type = form.cleaned_data['user_type']
             if user_type == 'cliente':
                 ClientProfile.objects.create(user=user)
+                return redirect('register_success')
             elif user_type == 'profissional':
                 ProfessionalProfile.objects.create(
                     user=user,
                     city=form.cleaned_data.get('city'),
                     district=form.cleaned_data.get('district'),
-                    base_price=form.cleaned_data.get('base_price')
+                    base_price=form.cleaned_data.get('base_price'),
+                    coren_number=form.cleaned_data.get('coren_number'),
+                    certificate=form.cleaned_data.get('certificate'),
+                    accepted_terms=form.cleaned_data.get('accepted_terms')
                 )
-            return redirect('login')
+                return redirect('verification_pending')
     else:
         form = CustomUserCreationForm()
     return render(request, 'register.html', {'form': form})
+
+
+def custom_login(request):
+    if request.method == 'POST':
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            if hasattr(user, 'professional_profile') and not user.professional_profile.verified:
+                return render(request, 'verification_pending.html')
+            login(request, user)
+            return redirect('home')
+        else:
+            messages.error(request, "Credenciais inválidas.")
+    return render(request, 'registration/login.html')
 
 
 def professional_detail(request, pk: int):
@@ -336,33 +356,39 @@ def edit_profile(request):
     if hasattr(request.user, 'professional_profile'):
         # Lógica para profissionais
         profile = request.user.professional_profile
-        if request.method == 'POST' and request.FILES.get('profile_picture'):
-            image = request.FILES['profile_picture']
-            profile.profile_picture = image
-            profile.save()
+        if request.method == 'POST':
+            if request.FILES.get('profile_picture'):
+                # Handle profile picture upload
+                image = request.FILES['profile_picture']
+                profile.profile_picture = image
+                profile.save()
 
-            # Se for AJAX, devolve JSON para o fetch()
-            if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('ajax') == 'true':
-                return JsonResponse({
-                    'success': True,
-                    'image_url': profile.profile_picture.url
-                })
-        elif request.method == 'POST':
-            bio_form = ProfessionalBioForm(request.POST, instance=profile)
-            photo_formset = WorkPhotoFormSet(request.POST, request.FILES, instance=profile, queryset=WorkPhoto.objects.filter(professional=profile))
+                # Se for AJAX, devolve JSON para o fetch()
+                if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('ajax') == 'true':
+                    return JsonResponse({
+                        'success': True,
+                        'image_url': profile.profile_picture.url
+                    })
+                else:
+                    messages.success(request, 'Foto de perfil atualizada com sucesso!')
+                    return redirect('edit_profile')
+            else:
+                # Handle bio and photos
+                bio_form = ProfessionalBioForm(request.POST, instance=profile)
+                photo_formset = WorkPhotoFormSet(request.POST, request.FILES, instance=profile, queryset=WorkPhoto.objects.filter(professional=profile))
 
-            if bio_form.is_valid():
-                bio_form.save()
-            if photo_formset.is_valid():
-                instances = photo_formset.save(commit=False)
-                for instance in instances:
-                    instance.professional = profile
-                    instance.save()
-                photo_formset.save_m2m()  # Embora não haja m2m, para consistência
-            messages.success(request, 'Perfil atualizado com sucesso!')
-            return redirect('home')
+                if bio_form.is_valid():
+                    bio_form.save()
+                if photo_formset.is_valid():
+                    instances = photo_formset.save(commit=False)
+                    for instance in instances:
+                        instance.professional = profile
+                        instance.save()
+                    photo_formset.save_m2m()  # Embora não haja m2m, para consistência
+                messages.success(request, 'Perfil atualizado com sucesso!')
+                return redirect('home')
 
-        # Se não for POST ou não tiver imagem, renderiza normalmente
+        # Se não for POST, renderiza normalmente
         bio_form = ProfessionalBioForm(instance=profile)
         photo_formset = WorkPhotoFormSet(instance=profile, queryset=WorkPhoto.objects.filter(professional=profile))
         return render(request, 'profile_edit.html', {
@@ -462,3 +488,10 @@ def mark_notification_read(request, notification_id):
 
         return JsonResponse({'success': True, 'redirect_url': redirect_url})
     return JsonResponse({'success': False}, status=400)
+
+
+def verification_pending(request):
+    return render(request, 'verification_pending.html')
+
+def register_success(request):
+    return render(request, 'register_success.html')

@@ -18,7 +18,7 @@
         {% else %}
             <div class="default-pic"></div>
         {% endif %}
-        <h1>{{ client.user.username }}</h1>
+        <h1>{{ client.user.first_name }} {{ client.user.last_name }}</h1>
         <a href="{% url 'open_requests' %}">Voltar às solicitações</a>
     </header>
 

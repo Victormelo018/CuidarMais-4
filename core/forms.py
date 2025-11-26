@@ -5,11 +5,16 @@ from django.contrib.auth.models import User
 from .models import Request, Review, ClientProfile, ProfessionalProfile, ServiceCategory, WorkPhoto
 
 class CustomUserCreationForm(UserCreationForm):
+    first_name = forms.CharField(max_length=30, required=True, label="Nome")
+    last_name = forms.CharField(max_length=30, required=True, label="Sobrenome")
     email = forms.EmailField(required=True, label="E-mail")
     user_type = forms.ChoiceField(choices=[('cliente', 'Cliente'), ('profissional', 'Profissional')], label="Tipo de usuário")
     city = forms.CharField(max_length=100, required=False, label="Cidade")
     district = forms.CharField(max_length=100, required=False, label="Bairro")
     base_price = forms.DecimalField(max_digits=10, decimal_places=2, required=False, label="Preço base")
+    coren_number = forms.CharField(max_length=50, required=False, label='Número do COREN')
+    certificate = forms.FileField(required=False, label='Certificado ou documento de curso')
+    accepted_terms = forms.BooleanField(required=False, label='Aceito os termos de verificação')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -39,18 +44,42 @@ class CustomUserCreationForm(UserCreationForm):
 
     class Meta:
         model = User
-        fields = ('username', 'email', 'password1', 'password2', 'user_type', 'city', 'district', 'base_price')
+        fields = ('first_name', 'last_name', 'username', 'email', 'password1', 'password2', 'user_type', 'city', 'district', 'base_price', 'coren_number', 'certificate', 'accepted_terms')
         labels = {
             'username': 'Nome de usuário',
-            'password1': 'Senha',
-            'password2': 'Confirmação de senha',
+            'password1': 'senha',
+            'password2': 'confirmar senha',
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        user_type = cleaned_data.get('user_type')
+        if user_type == 'profissional':
+            certificate = cleaned_data.get('certificate')
+            accepted_terms = cleaned_data.get('accepted_terms')
+            if not certificate:
+                self.add_error('certificate', 'Este campo é obrigatório para profissionais.')
+            if not accepted_terms:
+                self.add_error('accepted_terms', 'Você deve aceitar os termos de verificação.')
+        return cleaned_data
 
     def save(self, commit=True):
         user = super().save(commit=False)
+        user.first_name = self.cleaned_data['first_name']
+        user.last_name = self.cleaned_data['last_name']
         user.email = self.cleaned_data['email']
         if commit:
             user.save()
+            if self.cleaned_data.get('user_type') == 'profissional':
+                ProfessionalProfile.objects.create(
+                    user=user,
+                    city=self.cleaned_data.get('city'),
+                    district=self.cleaned_data.get('district'),
+                    base_price=self.cleaned_data.get('base_price'),
+                    coren_number=self.cleaned_data.get('coren_number'),
+                    certificate=self.cleaned_data.get('certificate'),
+                    accepted_terms=self.cleaned_data.get('accepted_terms')
+                )
         return user
 
 class ClientProfileForm(forms.ModelForm):

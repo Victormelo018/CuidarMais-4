@@ -147,7 +147,7 @@
         <a href="{% url 'edit_profile' %}" class="edit-link">✏️ Editar perfil</a>
     {% endif %}
 
-    <h2 style="text-align: center; margin-bottom: 30px;">{{ professional.user.username }}</h2>
+    <h2 style="text-align: center; margin-bottom: 30px;">{{ professional.user.first_name }} {{ professional.user.last_name }}</h2>
 
     {% if messages %}
         <div class="messages">
@@ -172,8 +172,10 @@
         <label>Biografia:</label>
         <p>{{ professional.bio|default:"—" }}</p>
 
-        <label>Número do WhatsApp:</label>
-        <p>{{ professional.whatsapp_number|default:"—" }}</p>
+        {% if user.is_authenticated and user.professional_profile == professional %}
+            <label>Número do WhatsApp:</label>
+            <p>{{ professional.whatsapp_number|default:"—" }}</p>
+        {% endif %}
 
         <label>Categorias de Serviço:</label>
         <p>
@@ -206,7 +208,7 @@
                     <i class="bi bi-whatsapp"></i> Conversar no WhatsApp
                 </a>
             {% else %}
-                <span class="whatsapp-btn disabled">WhatsApp disponível após conclusão</span>
+                <span class="whatsapp-btn disabled">WhatsApp disponível após corfirmação de serviço</span>
             {% endif %}
         {% endif %}
     </div>

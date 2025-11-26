@@ -37,6 +37,10 @@ class ProfessionalProfile(models.Model):
     availability_notes = models.CharField("Disponibilidade", max_length=200, blank=True)
     profile_picture = models.ImageField(upload_to='profiles/', blank=True, null=True)
     whatsapp_number = models.CharField("Número do WhatsApp", max_length=20, blank=True, null=True)
+    coren_number = models.CharField(max_length=50, blank=True)
+    certificate = models.FileField(upload_to='certificates/', blank=True)
+    accepted_terms = models.BooleanField(default=False)
+    verified = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "Perfil de Profissional"

@@ -21,7 +21,7 @@
             border-radius: 8px;
             box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
             width: 100%;
-            max-width: 400px;
+            max-width: 500px;
         }
         h1 {
             text-align: center;
@@ -31,17 +31,53 @@
         form {
             display: flex;
             flex-direction: column;
+            gap: 12px;
+        }
+        .form-row {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+        }
+        .form-row.single {
+            justify-content: center;
+        }
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group.full-width {
+            flex: none;
+            width: 100%;
         }
         label {
             margin-bottom: 5px;
             font-weight: bold;
+            white-space: nowrap;
         }
-        input, select {
+        input[type="text"], input[type="email"], input[type="password"], select {
             padding: 10px;
-            margin-bottom: 15px;
             border: 1px solid #ccc;
-            border-radius: 4px;
+            border-radius: 8px;
             font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        input[type="checkbox"] {
+            width: auto;
+            padding: 0;
+            margin: 0;
+            vertical-align: middle;
+            box-sizing: content-box;
+        }
+        @media (max-width: 600px) {
+            .form-row {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .form-row.single {
+                justify-content: stretch;
+            }
         }
         button {
             padding: 10px;
@@ -66,14 +102,215 @@
         .login-link a:hover {
             text-decoration: underline;
         }
+        .errorlist {
+            color: red;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .terms-box {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 180px;
+            overflow-y: auto;
+            font-size: 14px;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 10px;
+        }
+        .terms-box::-webkit-scrollbar {
+            width: 6px;
+        }
+        .terms-box::-webkit-scrollbar-thumb {
+            background-color: #007bff;
+            border-radius: 10px;
+        }
+        .termo-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            width: 100%;
+            word-wrap: break-word;
+            text-align: left;
+        }
     </style>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const userTypeSelect = document.querySelector('select[name="user_type"]');
+            const clientFields = document.getElementById('client-fields');
+            const professionalFields = document.getElementById('professional-fields');
+
+            function toggleFields() {
+                const selectedValue = userTypeSelect.value;
+                if (selectedValue === 'cliente') {
+                    clientFields.style.display = 'block';
+                    professionalFields.style.display = 'none';
+                } else if (selectedValue === 'profissional') {
+                    clientFields.style.display = 'none';
+                    professionalFields.style.display = 'block';
+                } else {
+                    clientFields.style.display = 'none';
+                    professionalFields.style.display = 'none';
+                }
+            }
+
+            userTypeSelect.addEventListener('change', toggleFields);
+            // Initial check in case of form errors
+            toggleFields();
+        });
+    </script>
 </head>
 <body>
     <div class="container">
         <h1>Cadastro — CUIDARMAIS+</h1>
-        <form method="post">
+        <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
-            {{ form.as_p }}
+            {% if form.non_field_errors %}
+                <div class="errorlist">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+            <div id="common-fields">
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.first_name.label_tag }}
+                        {{ form.first_name }}
+                        {% if form.first_name.errors %}
+                            <div class="errorlist">{{ form.first_name.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {{ form.last_name.label_tag }}
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}
+                            <div class="errorlist">{{ form.last_name.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.username.label_tag }}
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <div class="errorlist">{{ form.username.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {{ form.email.label_tag }}
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="errorlist">{{ form.email.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.password1.label_tag }}
+                        {{ form.password1 }}
+                        {% if form.password1.errors %}
+                            <div class="errorlist">{{ form.password1.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {{ form.password2.label_tag }}
+                        {{ form.password2 }}
+                        {% if form.password2.errors %}
+                            <div class="errorlist">{{ form.password2.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group full-width">
+                        {{ form.user_type.label_tag }}
+                        {{ form.user_type }}
+                        {% if form.user_type.errors %}
+                            <div class="errorlist">{{ form.user_type.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div id="client-fields" style="display: none;">
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.city.label_tag }}
+                        {{ form.city }}
+                        {% if form.city.errors %}
+                            <div class="errorlist">{{ form.city.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {{ form.district.label_tag }}
+                        {{ form.district }}
+                        {% if form.district.errors %}
+                            <div class="errorlist">{{ form.district.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div id="professional-fields" style="display: none;">
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.city.label_tag }}
+                        {{ form.city }}
+                        {% if form.city.errors %}
+                            <div class="errorlist">{{ form.city.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {{ form.district.label_tag }}
+                        {{ form.district }}
+                        {% if form.district.errors %}
+                            <div class="errorlist">{{ form.district.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.base_price.label_tag }}
+                        {{ form.base_price }}
+                        {% if form.base_price.errors %}
+                            <div class="errorlist">{{ form.base_price.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {{ form.coren_number.label_tag }}
+                        {{ form.coren_number }}
+                        {% if form.coren_number.errors %}
+                            <div class="errorlist">{{ form.coren_number.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="form-group full-width">
+                        {{ form.certificate.label_tag }}
+                        {{ form.certificate }}
+                        {% if form.certificate.errors %}
+                            <div class="errorlist">{{ form.certificate.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="terms-box">
+                    <strong>Termo de Aceite e Autorização de Verificação de Dados Profissionais — Cuidarmais+</strong><br><br>
+                    Declaro, para os devidos fins, que as informações e documentos enviados neste cadastro são verdadeiros e autênticos, estando ciente de que o envio de dados falsos ou adulterados poderá resultar no cancelamento imediato da conta e na comunicação às autoridades competentes.<br><br>
+                    Autorizo o Cuidarmais+ a verificar meus documentos profissionais, como COREN, certificados de cursos e outros comprovantes de qualificação, com o objetivo de garantir a autenticidade das informações e a segurança dos usuários da plataforma.<br><br>
+                    Estou ciente de que:<br>
+                    • Meu cadastro será avaliado pela equipe administrativa antes da liberação do acesso profissional;<br>
+                    • Enquanto minha conta estiver em análise, não poderei realizar atendimentos;<br>
+                    • Caso meus documentos sejam rejeitados, serei notificado por e-mail e não poderei acessar a conta profissional.<br><br>
+                    Ao marcar a caixa abaixo, concordo integralmente com os termos acima e autorizo o uso das informações enviadas exclusivamente para fins de verificação profissional.
+                </div>
+                <div class="termo-container">
+                    <label for="{{ form.accepted_terms.id_for_label }}">
+                        {{ form.accepted_terms }}
+                        Li e concordo com os termos de verificação profissional.
+                    </label>
+                    {% if form.accepted_terms.errors %}
+                        <div class="errorlist">{{ form.accepted_terms.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
             <button type="submit">Cadastrar</button>
         </form>
         <div class="login-link">

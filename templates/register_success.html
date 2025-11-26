@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Cadastro realizado com sucesso! — Cuidarmais+{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;margin:60px auto;padding:30px;background:#fff;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,0.1);text-align:center;">
+  <h2>Cadastro realizado com sucesso!</h2>
+  <p>Seu cadastro foi concluído com sucesso. Agora você pode fazer login e começar a usar o Cuidarmais+.</p>
+  <a href="{% url 'login' %}" style="display:inline-block;margin-top:15px;padding:10px 20px;background:#007bff;color:#fff;border-radius:5px;text-decoration:none;">Ir para Login</a>
+</div>
+{% endblock %}

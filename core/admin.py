@@ -17,10 +17,21 @@ class WorkPhotoInline(admin.TabularInline):
 
 @admin.register(ProfessionalProfile)
 class ProfessionalProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "base_price", "city", "district", "whatsapp_number")
+    list_display = ("user", "coren_number", "certificate", "verified", "accepted_terms")
     search_fields = ("user__username", "city", "district")
     filter_horizontal = ("categories",)
     inlines = [WorkPhotoInline]
+    actions = ['mark_verified', 'mark_rejected']
+
+    @admin.action(description='Marcar como verificado')
+    def mark_verified(self, request, queryset):
+        queryset.update(verified=True)
+        self.message_user(request, "Profissionais marcados como verificados.")
+
+    @admin.action(description='Marcar como rejeitado')
+    def mark_rejected(self, request, queryset):
+        queryset.update(verified=False)
+        self.message_user(request, "Profissionais marcados como rejeitados.")
 
 @admin.register(Request)
 class RequestAdmin(admin.ModelAdmin):
